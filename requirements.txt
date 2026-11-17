@@ -1,6 +1,8 @@
-mcschematic==11.4.4
-opencv-python-headless
-flask
+streamlit>=1.50
 paddlepaddle==3.3.1
 paddleocr==3.7.0
+opencv-python-headless
 numpy
+pillow
+mcschematic==11.4.4
+pytest

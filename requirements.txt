@@ -1,4 +1,6 @@
-immutable-views==0.6.1
 mcschematic==11.4.4
-nbtlib==2.0.4
-numpy==2.0.2
+opencv-python-headless
+flask
+paddlepaddle==3.3.1
+paddleocr==3.7.0
+numpy

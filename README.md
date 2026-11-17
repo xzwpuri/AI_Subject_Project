@@ -7,7 +7,7 @@
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-.venv/bin/python app.py          # http://127.0.0.1:5000
+.venv/bin/python app.py          # http://127.0.0.1:8000
 ```
 
 CLI: `.venv/bin/python -m pipeline.run samples/plan_12x8.png [높이]`

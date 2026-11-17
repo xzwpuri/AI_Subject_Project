@@ -4,10 +4,12 @@
 
 ## 실행
 
+**처음이면 [docs/RUN_GUIDE.md](docs/RUN_GUIDE.md) 참고** (설치, 윈도우 명령어, Minecraft 적용, 문제 해결).
+
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-.venv/bin/python app.py          # http://127.0.0.1:8000
+.venv/bin/python app.py          # http://localhost:8000
 ```
 
 CLI: `.venv/bin/python -m pipeline.run samples/plan_12x8.png [높이]`

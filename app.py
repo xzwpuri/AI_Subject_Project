@@ -1,6 +1,7 @@
 """Web service: upload floor plan image -> Minecraft .schem.
 
 Run: .venv/bin/python app.py  ->  http://127.0.0.1:8000
+Other port: PORT=8080 .venv/bin/python app.py
 """
 import os
 import uuid
@@ -69,4 +70,6 @@ if __name__ == "__main__":
     print("Loading OCR models...")
     from pipeline.ocr import _engine
     _engine()
-    app.run(host="127.0.0.1", port=8000, debug=False)
+    port = int(os.environ.get("PORT", "8000"))
+    print(f"Open http://localhost:{port}")
+    app.run(host="127.0.0.1", port=port, debug=False)

@@ -20,16 +20,43 @@
   input[type=file] { font-size:14px; }
   button, .btn { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:10px 18px; font-size:15px; cursor:pointer; text-decoration:none; display:inline-block; }
   button:disabled { opacity:.5; cursor:wait; }
-  #status { min-height:20px; font-size:14px; }
-  #status.err { color:var(--err); }
-  #result { display:none; gap:16px; }
-  .grid { display:grid; grid-template-columns: 1fr 1fr; gap:16px; }
-  @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
-  .grid img { width:100%; border:1px solid var(--line); border-radius:8px; background:#fff; }
-  #view3d { width:100%; height:420px; border-radius:8px; border:1px solid var(--line); background:#cfe3f2; }
-  .stats { display:flex; flex-wrap:wrap; gap:24px; margin:4px 0 14px; }
-  .stat b { display:block; font-size:24px; }
-  .stat span { color:var(--muted); font-size:13px; }
+  [hidden] { display:none !important; }
+  .status { min-height:20px; font-size:14px; }
+  .status.err { color:var(--err); }
+  fieldset { border:0; padding:0; margin:0; min-width:0; }
+  .fields, .door-row, .actions { display:flex; flex-wrap:wrap; align-items:end; gap:12px; }
+  .door-row, .actions { margin-top:12px; }
+  .door-row label { min-width:110px; }
+  #materials { margin:16px 0; }
+  .roof-toggle { display:flex; align-items:center; margin:8px 0; }
+  #material-counts { display:grid; grid-template-columns:max-content max-content; gap:4px 16px; font-size:14px; }
+  #material-counts dd { margin:0; text-align:right; }
+  select { padding:8px; border:1px solid var(--line); border-radius:8px; font:inherit; }
+  .secondary { background:#ecebe7; color:var(--ink); }
+  .hint { color:var(--muted); font-size:14px; }
+  .grid { display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap:16px; }
+  @media (max-width: 800px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  .map-tools { display:flex; flex-wrap:wrap; gap:8px 16px; }
+  .map-tools label { display:flex; align-items:center; gap:4px; }
+  .map-scroll { overflow:auto; max-height:65vh; }
+  #plan-stage { position:relative; max-width:100%; }
+  #plan-stage img { display:block; width:100%; height:100%; border:0; border-radius:0; }
+  #plan-cells { position:absolute; display:grid; pointer-events:none; }
+  .map-cell { padding:0; min-width:0; border-radius:0; background:transparent; pointer-events:auto; }
+  .map-cell:not(:disabled):hover, .map-cell:focus-visible, .map-cell.height-selected,
+  .map-cell[aria-pressed="true"] {
+    background:rgba(255, 255, 255, 0.35); outline:2px solid #1d1d1b; outline-offset:-2px;
+  }
+  .map-cell:disabled { pointer-events:none; }
+  #map-controls[data-mode="window"] .map-cell { touch-action:none; }
+  .map-cell[data-range="valid"] { background:rgba(25, 120, 185, 0.6); }
+  .map-cell[data-range="invalid"] { background:rgba(175, 32, 32, 0.56); }
+  #window-height-editor { display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px; margin:8px 0; }
+  .glass-select { display:flex; align-items:center; gap:8px; }
+  #window-glass-swatch { width:20px; height:20px; border:1px solid var(--line); border-radius:4px; }
+  #windows-heading { margin:12px 0 0; }
+  .grid img, #debug img { max-width:100%; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  #view3d { width:100%; height:380px; border-radius:8px; border:1px solid var(--line); background:#cfe3f2; touch-action:none; }
   h2 { font-size:16px; margin:0 0 10px; }
   code { background:#f0efe9; padding:2px 6px; border-radius:4px; }
 </style>
@@ -47,69 +74,729 @@
       <li>문 자리는 벽을 끊어서 비워둡니다.</li>
       <li>위쪽 벽 바깥에 가로 길이, 왼쪽 벽 바깥에 세로 길이를 숫자(블록 수)로 적습니다.</li>
     </ol>
-    <form id="form">
-      <label>설계도 이미지 <input type="file" name="image" accept="image/*" required></label>
-      <label>벽 높이(블록) <input type="number" name="height" value="4" min="2" max="20"></label>
-      <button id="go" type="submit">변환</button>
-    </form>
-    <p id="status"></p>
+    <fieldset id="upload-controls">
+      <form id="form">
+        <label>설계도 이미지 <input type="file" name="image" accept="image/*" required></label>
+        <button type="submit">분석</button>
+        <button class="secondary" id="example" type="button">예제 불러오기</button>
+      </form>
+    </fieldset>
+    <p class="status" id="status" role="status"></p>
   </section>
 
-  <section id="result" class="card">
-    <div class="stats" id="stats"></div>
-    <a class="btn" id="download" href="#">.schem 다운로드</a>
-    <p style="color:var(--muted);font-size:14px">
-      Minecraft 1.20.1: 파일을 <code>config/worldedit/schematics/</code>에 넣고
-      <code>//schem load 파일이름</code> 후 <code>//paste</code>
-    </p>
-    <h2 style="margin-top:18px">3D 미리보기 (드래그로 회전)</h2>
-    <div id="view3d"></div>
-    <div class="grid" style="margin-top:16px">
-      <div><h2>인식 결과</h2><img id="debug" alt="인식 결과"></div>
-      <div><h2>블록 평면</h2><img id="top" alt="블록 평면"></div>
-    </div>
+  <section id="result" class="card" hidden>
+    <h2>인식 결과 확인 및 수정</h2>
+    <p class="hint" id="recognized"></p>
+    <ul class="rules" id="warnings" hidden></ul>
+    <details id="debug" hidden>
+      <summary>인식 결과 이미지</summary>
+      <img id="debug-image" alt="도면에서 감지한 외벽, 숫자와 문 후보">
+    </details>
+
+    <form id="review" novalidate>
+      <fieldset id="review-controls">
+        <div class="fields">
+          <label>가로 X ({{ size_range[0] }}~{{ size_range[1] }})
+            <input name="width" type="number" min="{{ size_range[0] }}" max="{{ size_range[1] }}" required>
+          </label>
+          <label>세로 Z ({{ size_range[0] }}~{{ size_range[1] }})
+            <input name="depth" type="number" min="{{ size_range[0] }}" max="{{ size_range[1] }}" required>
+          </label>
+          <label>벽 높이 Y ({{ height_range[0] }}~{{ height_range[1] }})
+            <input name="height" type="number" min="{{ height_range[0] }}" max="{{ height_range[1] }}" required>
+          </label>
+        </div>
+        <div class="fields" id="materials">
+          <label>건축 테마
+            <select id="theme">
+              {% for key, preset in presets.items() %}
+              <option value="{{ key }}">{{ preset.label }}</option>
+              {% endfor %}
+              <option value="custom" disabled>직접 조합</option>
+            </select>
+          </label>
+          {% for part, label in material_parts.items() %}
+          <label>{{ label }} 재료
+            <select data-material="{{ part }}">
+              {% for block in material_options[part] %}
+              <option value="{{ block }}">{{ blocks[block][0] }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          {% endfor %}
+        </div>
+        <p class="hint">북·남쪽 벽의 문·창문 위치는 서쪽부터, 서·동쪽 벽은 북쪽부터 셉니다. 모서리는 0번입니다.</p>
+        <div id="doors"></div>
+        <h3 id="windows-heading" hidden>창문</h3>
+        <div id="windows"></div>
+        <div class="actions">
+          <button class="secondary" id="add-door" type="button">문 추가</button>
+          <button type="submit">미리보기</button>
+          <button id="generate" type="button" disabled>.schem 생성</button>
+          <a class="btn" id="download" hidden>.schem 다운로드</a>
+        </div>
+      </fieldset>
+    </form>
+    <p class="status" id="review-status" role="status"></p>
+    <section id="preview" hidden>
+      <h2 id="preview-title">블록 미리보기</h2>
+      <div class="grid">
+        <div>
+          <fieldset id="map-controls" data-mode="door">
+            <legend>평면에서 위치 편집</legend>
+            <div class="map-tools">
+              <label><input name="map-mode" type="radio" value="door" checked> 문 추가</label>
+              <label><input name="map-mode" type="radio" value="window"> 창문 추가·크기 조절</label>
+              <label><input name="map-mode" type="radio" value="move"> 이동</label>
+              <label><input name="map-mode" type="radio" value="delete"> 삭제</label>
+            </div>
+            <p id="map-status" class="status" role="status">모드를 고른 뒤 외벽 칸을 누르세요.</p>
+            <p class="hint">위쪽은 북쪽입니다. 빨강은 문, 흰 화살표는 문 방향, 파랑은 창문입니다.</p>
+            <div id="window-height-editor" hidden>
+              <label>선택한 창문 높이
+                <select id="selected-window-height"></select>
+              </label>
+              <label>시작 높이 (바닥 기준)
+                <select id="selected-window-bottom"></select>
+              </label>
+              <label>창문 유리
+                <span class="glass-select">
+                  <select id="selected-window-glass"></select>
+                  <span id="window-glass-swatch" aria-hidden="true"></span>
+                </span>
+              </label>
+            </div>
+            <div class="map-scroll">
+              <div id="plan-stage" data-cell="{{ topview_cell }}" data-min-window-height="{{ min_window_height }}" data-default-window-bottom-y="{{ default_window_bottom_y }}" data-min-window-bottom-y="{{ min_window_bottom_y }}">
+                <img id="top" alt="외벽, 문과 창문이 표시된 평면도">
+                <div id="plan-cells" role="group" aria-label="편집할 외벽 칸"></div>
+              </div>
+            </div>
+          </fieldset>
+          <h3>필요 재료</h3>
+          <dl id="material-counts"></dl>
+        </div>
+        <div id="preview-3d" hidden>
+          <p class="hint">3D 미리보기는 드래그로 회전합니다.</p>
+          <label class="roof-toggle"><input id="show-roof" type="checkbox" checked> 지붕 보기</label>
+          <div id="view3d"></div>
+        </div>
+      </div>
+    </section>
   </section>
 </main>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<template id="opening-template">
+  <div class="door-row">
+    <label>외벽
+      <select name="wall">
+        <option value="north">북쪽</option><option value="south">남쪽</option>
+        <option value="west">서쪽</option><option value="east">동쪽</option>
+      </select>
+    </label>
+    <label><span data-position-label>문 위치</span> <input type="number" name="offset" min="1" required></label>
+    <label data-window-width>창문 너비 <input type="number" name="window-width" min="1" required></label>
+    <label data-window-height>창문 높이 <input type="number" name="window-height" min="1" required></label>
+    <label data-window-bottom>시작 높이 (바닥 기준) <input type="number" name="window-bottom" min="{{ min_window_bottom_y }}" required></label>
+    <label data-window-glass>창문 유리
+      <select name="window-glass">
+        {% for label, options in glass_groups.items() %}
+        <optgroup label="{{ label }}">
+          {% for block, info in options.items() %}
+          <option value="{{ block }}">{{ info[0] }}</option>
+          {% endfor %}
+        </optgroup>
+        {% endfor %}
+      </select>
+    </label>
+    <label data-direction>문 방향
+      <select name="direction"><option value="out">바깥쪽</option><option value="in">안쪽</option></select>
+    </label>
+    <button class="secondary" type="button">문 삭제</button>
+  </div>
+</template>
+<script type="application/json" id="example-plan">{{ example|tojson }}</script>
+<script type="application/json" id="material-data">{{ {"blocks": blocks, "presets": presets, "windowGlass": window_glass|list, "defaultWindowGlass": default_window_glass}|tojson }}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
 <script>
-const form = document.getElementById('form');
-const status = document.getElementById('status');
-const go = document.getElementById('go');
+const byId = id => document.getElementById(id);
+const form = byId('form');
+const review = byId('review');
+const doors = byId('doors');
+const windows = byId('windows');
+const openingRows = { door: doors, window: windows };
+const mapControls = byId('map-controls');
+const planCells = byId('plan-cells');
+const planStage = byId('plan-stage');
+const windowHeightEditor = byId('window-height-editor');
+const windowHeightPicker = byId('selected-window-height');
+const windowBottomPicker = byId('selected-window-bottom');
+const windowGlassPicker = byId('selected-window-glass');
+const defaultWindowBottom = Number(planStage.dataset.defaultWindowBottomY);
+const minWindowBottom = Number(planStage.dataset.minWindowBottomY);
+let windowEditorRow = null;
+const wallLabels = { north: '북쪽', south: '남쪽', west: '서쪽', east: '동쪽' };
+const openingLabels = { door: '문', window: '창문' };
+let selectedOpening = null;
+let windowDrag = null;
+let suppressMapClick = false;
+const wallCells = new Map();
+const windowToolHint = '빈 외벽에서 드래그해 창문을 만드세요. 끝 칸을 드래그하면 너비, 창문을 누르면 높이·시작 위치·유리를 바꿀 수 있습니다.';
+const generate = byId('generate');
+const download = byId('download');
+const opposite = { north: 'south', south: 'north', west: 'east', east: 'west' };
+const { blocks: materialInfo, presets, windowGlass, defaultWindowGlass } = JSON.parse(byId('material-data').textContent);
+const theme = byId('theme');
+const materialFields = Array.from(byId('materials').querySelectorAll('[data-material]'));
+let previewedPlan = null;
 
-form.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  status.className = ''; status.textContent = '분석 중... (첫 실행은 몇 초 더 걸립니다)';
-  go.disabled = true;
-  try {
-    const r = await fetch('/api/convert', { method: 'POST', body: new FormData(form) });
-    const j = await r.json();
-    if (!r.ok) throw new Error(j.error || '변환 실패');
-    show(j);
-    status.textContent = '완료';
-  } catch (err) {
-    status.className = 'err'; status.textContent = err.message;
-  } finally { go.disabled = false; }
-});
-
-function show(j) {
-  const p = j.plan;
-  document.getElementById('result').style.display = 'grid';
-  document.getElementById('stats').innerHTML = [
-    [p.width, '가로 (X)'], [p.depth, '세로 (Z)'], [p.height, '높이 (Y)'],
-    [p.doors.length, '문'], [j.deskew_deg + '°', '기울기 보정'],
-  ].map(([v, k]) => `<div class="stat"><b>${v}</b><span>${k}</span></div>`).join('');
-  const t = '?t=' + Date.now();
-  document.getElementById('download').href = j.files.schem;
-  document.getElementById('debug').src = j.files.debug + t;
-  document.getElementById('top').src = j.files.top + t;
-  render3d(j.blocks, p);
+function selectTheme(key) {
+  theme.value = key;
+  for (const field of materialFields) field.value = presets[key].materials[field.dataset.material];
 }
 
-let renderer, frame;
+theme.addEventListener('change', () => {
+  selectTheme(theme.value);
+  invalidatePreview();
+});
+for (const field of materialFields) {
+  field.addEventListener('change', () => {
+    theme.value = Object.keys(presets).find(key => materialFields.every(
+      field => presets[key].materials[field.dataset.material] === field.value
+    )) || 'custom';
+    invalidatePreview();
+  });
+}
+
+function message(id, text = '', error = false) {
+  const el = byId(id);
+  el.textContent = text;
+  el.classList.toggle('err', error);
+}
+
+function setBusy(busy) {
+  byId('upload-controls').disabled = busy;
+  byId('review-controls').disabled = busy;
+  mapControls.disabled = busy;
+  generate.disabled = busy || !previewedPlan;
+}
+
+async function post(url, data, json = true) {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: json ? { 'Content-Type': 'application/json' } : {},
+    body: json ? JSON.stringify(data) : data,
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result) throw new Error(result?.error || '요청을 처리할 수 없습니다.');
+  return result;
+}
+
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  const data = new FormData(form);
+  setBusy(true);
+  byId('result').hidden = true;
+  invalidatePreview();
+  message('status', '도면을 분석 중입니다. 첫 실행에는 모델 준비 시간이 걸립니다.');
+  try {
+    const result = await post('/api/analyze', data, false);
+    showReview(result.plan, result.warnings, result.files.debug);
+    message('status', '분석이 끝났습니다.');
+  } catch (error) {
+    message('status', error.message, true);
+  } finally {
+    setBusy(false);
+  }
+});
+
+byId('example').addEventListener('click', () => {
+  showReview(JSON.parse(byId('example-plan').textContent));
+  message('status', '예제 인식 결과를 불러왔습니다.');
+});
+
+function showReview(plan, warnings = [], debugUrl = '') {
+  invalidatePreview();
+  byId('result').hidden = false;
+  byId('recognized').textContent =
+    `초기 설정 · 가로 ${plan.width} × 세로 ${plan.depth} · 벽 높이 ${plan.height} · 문 ${plan.doors.length}개`;
+  byId('warnings').replaceChildren(...warnings.map(warning => {
+    const item = document.createElement('li');
+    item.textContent = warning;
+    return item;
+  }));
+  byId('warnings').hidden = !warnings.length;
+  byId('debug').hidden = !debugUrl;
+  byId('debug').open = false;
+  if (debugUrl) byId('debug-image').src = debugUrl;
+  else byId('debug-image').removeAttribute('src');
+
+  for (const field of ['width', 'depth', 'height']) review.elements[field].value = plan[field];
+  selectTheme('classic');
+  doors.replaceChildren();
+  windows.replaceChildren();
+  byId('windows-heading').hidden = true;
+  mapControls.querySelector('[value=door]').checked = true;
+  mapControls.dataset.mode = 'door';
+  for (const [key, kind] of [['doors', 'door'], ['windows', 'window']]) {
+    for (const { x, z, facing, width, height, bottom_y, glass } of plan[key] || []) {
+      const { wall, offset } = cellPosition(x, z, plan.depth);
+      addOpening(kind, wall, offset, { direction: facing === wall ? 'out' : 'in', width, height, bottom: bottom_y, glass });
+    }
+  }
+}
+
+function cellPosition(x, z, depth) {
+  if (z === 0) return { wall: 'north', offset: x };
+  if (z === depth - 1) return { wall: 'south', offset: x };
+  if (x === 0) return { wall: 'west', offset: z };
+  return { wall: 'east', offset: z };
+}
+
+function setPosition(row, wall, offset) {
+  row.querySelector('[name=wall]').value = wall;
+  row.querySelector('[name=offset]').value = offset;
+}
+
+function removeOpening(row) {
+  row.remove();
+  byId('windows-heading').hidden = !windows.children.length;
+}
+
+function addOpening(kind, wall, offset, {
+  direction = 'out', width = 1, height = 1, bottom = defaultWindowBottom, glass = defaultWindowGlass,
+} = {}) {
+  const row = byId('opening-template').content.firstElementChild.cloneNode(true);
+  const label = openingLabels[kind];
+  setPosition(row, wall, offset);
+  row.querySelector('[data-position-label]').textContent = label + ' 위치';
+  if (kind === 'door') {
+    row.querySelector('[name=direction]').value = direction;
+    row.querySelector('[data-window-width]').remove();
+    row.querySelector('[data-window-height]').remove();
+    row.querySelector('[data-window-bottom]').remove();
+    row.querySelector('[data-window-glass]').remove();
+  } else {
+    row.querySelector('[data-direction]').remove();
+    row.querySelector('[name=window-width]').value = width;
+    row.querySelector('[name=window-height]').value = height;
+    row.querySelector('[name=window-bottom]').value = bottom;
+    row.querySelector('[name=window-glass]').value = glass;
+  }
+
+  const remove = row.querySelector('button');
+  remove.textContent = label + ' 삭제';
+  remove.addEventListener('click', () => {
+    removeOpening(row);
+    invalidatePreview();
+  });
+  openingRows[kind].append(row);
+  byId('windows-heading').hidden = !windows.children.length;
+}
+
+function currentPlan() {
+  const width = review.elements.width.valueAsNumber;
+  const depth = review.elements.depth.valueAsNumber;
+  const height = review.elements.height.valueAsNumber;
+  const coordinates = row => {
+    const wall = row.querySelector('[name=wall]').value;
+    const offset = row.querySelector('[name=offset]').valueAsNumber;
+    const [x, z] = {
+      north: [offset, 0], south: [offset, depth - 1],
+      west: [0, offset], east: [width - 1, offset],
+    }[wall];
+    return { x, z, wall };
+  };
+  const doorsPlaced = Array.from(doors.children, row => {
+    const { x, z, wall } = coordinates(row);
+    const facing = row.querySelector('[name=direction]').value === 'out' ? wall : opposite[wall];
+    return { x, z, facing };
+  });
+  const windowsPlaced = Array.from(windows.children, row => {
+    const { x, z } = coordinates(row);
+    const width = row.querySelector('[name=window-width]').valueAsNumber;
+    const height = row.querySelector('[name=window-height]').valueAsNumber;
+    const placement = { x, z };
+    if (width !== 1) placement.width = width;
+    if (height !== 1) placement.height = height;
+    const bottom = row.querySelector('[name=window-bottom]').valueAsNumber;
+    if (bottom !== defaultWindowBottom) placement.bottom_y = bottom;
+    const glass = row.querySelector('[name=window-glass]').value;
+    if (glass !== defaultWindowGlass) placement.glass = glass;
+    return placement;
+  });
+  const materials = Object.fromEntries(materialFields.map(field => [field.dataset.material, field.value]));
+  return { width, depth, height, walls: [], doors: doorsPlaced, windows: windowsPlaced, materials };
+}
+
+function invalidatePreview() {
+  selectWindowForEditing(null);
+  cancelWindowDrag();
+  clearMapSelection();
+  message('map-status', '모드를 고른 뒤 외벽 칸을 누르세요.');
+  previewedPlan = null;
+  generate.disabled = true;
+  download.hidden = true;
+  download.removeAttribute('href');
+  byId('preview').hidden = true;
+  clear3d();
+  message('review-status');
+}
+
+review.addEventListener('input', invalidatePreview);
+byId('add-door').addEventListener('click', () => {
+  addOpening('door', 'south', 1);
+  invalidatePreview();
+});
+
+review.addEventListener('submit', event => {
+  event.preventDefault();
+  refreshPreview();
+});
+
+async function refreshPreview(focus = null) {
+  if (focus) {
+    previewedPlan = null;
+    download.hidden = true;
+    download.removeAttribute('href');
+    clearMapSelection();
+    message('map-status', '배치를 갱신하는 중입니다.');
+  } else {
+    invalidatePreview();
+  }
+  setBusy(true);
+  try {
+    const result = await post('/api/preview', currentPlan());
+    previewedPlan = result.plan;
+    byId('top').src = result.top;
+    renderPlanCells(result.plan);
+    selectWindowForEditing(windowEditorRow);
+    showMaterialCounts(result.material_counts);
+    byId('preview-title').textContent =
+      `가로 ${result.plan.width} × 세로 ${result.plan.depth} · 벽 높이 ${result.plan.height}`;
+    byId('preview').hidden = false;
+    clear3d();
+    if (window.THREE) {
+      try {
+        byId('preview-3d').hidden = false;
+        render3d(result.blocks, result.plan);
+      } catch {
+        clear3d();
+      }
+    }
+    message('map-status', mapControls.dataset.mode === 'window' ? windowToolHint : '모드를 고른 뒤 외벽 칸을 누르세요.');
+    message('review-status', '배치를 확인한 뒤 .schem을 생성하세요.');
+  } catch (error) {
+    invalidatePreview();
+    message('review-status', error.message, true);
+  } finally {
+    setBusy(false);
+    if (focus && previewedPlan) {
+      const target = focus.control || planCells.querySelector(`[data-x="${focus.x}"][data-z="${focus.z}"]`);
+      target.focus({ preventScroll: true });
+    }
+  }
+}
+
+function clearMapSelection() {
+  if (selectedOpening) selectedOpening.button.setAttribute('aria-pressed', 'false');
+  selectedOpening = null;
+}
+
+function setWindowPickerOptions(picker, min, max, selected, unit) {
+  picker.replaceChildren(...Array.from({ length: max - min + 1 }, (_, index) => {
+    const value = min + index;
+    return new Option(`${value}${unit}`, value);
+  }));
+  picker.value = String(selected);
+}
+
+function selectWindowForEditing(row) {
+  windowEditorRow = row;
+  windowHeightEditor.hidden = !row;
+  for (const cell of wallCells.values()) {
+    if (cell.item?.kind === 'window') cell.button.classList.toggle('height-selected', cell.item.row === row);
+  }
+  if (!row) return;
+
+  const wallHeight = previewedPlan.height;
+  const height = row.querySelector('[name=window-height]').valueAsNumber;
+  const bottom = row.querySelector('[name=window-bottom]').valueAsNumber;
+  setWindowPickerOptions(windowHeightPicker, 1, wallHeight - bottom, height, '블록');
+  setWindowPickerOptions(windowBottomPicker, minWindowBottom, wallHeight - height, bottom, '칸 위');
+  const glass = row.querySelector('[name=window-glass]');
+  if (!windowGlassPicker.options.length) {
+    windowGlassPicker.replaceChildren(...Array.from(glass.children, group => group.cloneNode(true)));
+  }
+  windowGlassPicker.value = glass.value;
+  byId('window-glass-swatch').style.backgroundColor = materialInfo[glass.value][1];
+}
+
+for (const [control, field] of [
+  [windowHeightPicker, 'window-height'], [windowBottomPicker, 'window-bottom'], [windowGlassPicker, 'window-glass'],
+]) {
+  control.addEventListener('change', () => {
+    if (!windowEditorRow || !previewedPlan || mapControls.disabled) return;
+    windowEditorRow.querySelector(`[name=${field}]`).value = control.value;
+    refreshPreview({ control });
+  });
+}
+
+mapControls.addEventListener('change', event => {
+  if (event.target.name !== 'map-mode') return;
+  selectWindowForEditing(null);
+  cancelWindowDrag();
+  clearMapSelection();
+  mapControls.dataset.mode = event.target.value;
+  const hints = { move: '옮길 문이나 창문을 먼저 누르세요.', window: windowToolHint };
+  message('map-status', hints[event.target.value] || '외벽 칸을 누르세요.');
+});
+
+function windowRangeProblem(wall, offset, span, ignoredRow = null) {
+  const minHeight = Number(planStage.dataset.minWindowHeight);
+  if (previewedPlan.height < minHeight) {
+    return `창문을 놓으려면 벽 높이가 ${minHeight} 블록 이상이어야 합니다.`;
+  }
+  for (let index = offset; index < offset + span; index++) {
+    const cell = wallCells.get(`${wall}:${index}`);
+    if (!cell) return '창문이 모서리를 넘을 수 없습니다.';
+    if (cell.item && cell.item.row !== ignoredRow) return '창문 범위가 문이나 다른 창문과 겹칩니다.';
+  }
+  return '';
+}
+
+function clearWindowHighlight() {
+  for (const cell of planCells.querySelectorAll('[data-range]')) delete cell.dataset.range;
+}
+
+function cancelWindowDrag() {
+  clearWindowHighlight();
+  windowDrag = null;
+}
+
+planCells.addEventListener('pointerdown', event => {
+  suppressMapClick = false;
+  if (!event.isPrimary || event.button !== 0 || !previewedPlan || mapControls.disabled
+      || mapControls.dataset.mode !== 'window') return;
+  const button = event.target.closest('.map-cell');
+  if (!button) return;
+
+  const wall = button.dataset.wall;
+  const offset = Number(button.dataset.offset);
+  const { item } = wallCells.get(`${wall}:${offset}`);
+  let anchor = offset;
+  if (item) {
+    if (item.kind !== 'window' || (offset !== item.start && offset !== item.end)) return;
+    anchor = offset === item.start ? item.end : item.start;
+  }
+  windowDrag = {
+    id: event.pointerId, wall, anchor, row: item?.row || null,
+    x: event.clientX, y: event.clientY, moved: false,
+  };
+  button.setPointerCapture?.(event.pointerId);
+});
+
+function dragDestination(event) {
+  const button = document.elementFromPoint(event.clientX, event.clientY)?.closest('.map-cell');
+  if (!button || !planCells.contains(button) || button.dataset.wall !== windowDrag.wall) {
+    return { error: '창문은 같은 외벽 안에서만 드래그할 수 있습니다.' };
+  }
+  const end = Number(button.dataset.offset);
+  const offset = Math.min(windowDrag.anchor, end);
+  const span = Math.abs(windowDrag.anchor - end) + 1;
+  return {
+    offset, span, x: Number(button.dataset.x), z: Number(button.dataset.z),
+    error: windowRangeProblem(windowDrag.wall, offset, span, windowDrag.row),
+  };
+}
+
+planCells.addEventListener('pointermove', event => {
+  if (windowDrag?.id !== event.pointerId) return;
+  if (Math.hypot(event.clientX - windowDrag.x, event.clientY - windowDrag.y) < 4 && !windowDrag.moved) return;
+  windowDrag.moved = true;
+  const { offset = 0, span = 0, error } = dragDestination(event);
+  clearWindowHighlight();
+  for (let index = offset; index < offset + span; index++) {
+    wallCells.get(`${windowDrag.wall}:${index}`).button.dataset.range = error ? 'invalid' : 'valid';
+  }
+  message('map-status', error || `창문 너비 ${span}블록`, Boolean(error));
+});
+
+planCells.addEventListener('pointerup', event => {
+  if (windowDrag?.id !== event.pointerId) return;
+  const { moved, x, y, row, wall } = windowDrag;
+  const isDrag = moved || Math.hypot(event.clientX - x, event.clientY - y) >= 4;
+  const target = isDrag ? dragDestination(event) : null;
+  cancelWindowDrag();
+  if (!target) return;
+
+  suppressMapClick = true;
+  setTimeout(() => { suppressMapClick = false; }, 0);
+  if (target.error) return message('map-status', target.error, true);
+  if (row) {
+    setPosition(row, wall, target.offset);
+    row.querySelector('[name=window-width]').value = target.span;
+  } else {
+    addOpening('window', wall, target.offset, { width: target.span });
+  }
+  refreshPreview({ x: target.x, z: target.z });
+});
+
+function onWindowPointerCancel(event) {
+  if (windowDrag?.id !== event.pointerId) return;
+  cancelWindowDrag();
+  message('map-status', windowToolHint);
+}
+
+planCells.addEventListener('pointercancel', onWindowPointerCancel);
+planCells.addEventListener('lostpointercapture', onWindowPointerCancel);
+
+function editMapCell(x, z, occupied, button) {
+  if (suppressMapClick || !previewedPlan || mapControls.disabled) return;
+  const mode = mapControls.dataset.mode;
+  const { depth } = previewedPlan;
+  const { wall, offset } = cellPosition(x, z, depth);
+  if (mode === 'move' && occupied) {
+    clearMapSelection();
+    selectedOpening = { row: occupied.row, button };
+    button.setAttribute('aria-pressed', 'true');
+    message('map-status', '옮길 빈 외벽 칸을 누르세요.');
+    return;
+  }
+
+  if (mode === 'delete') {
+    if (!occupied) return message('map-status', '삭제할 문이나 창문을 누르세요.', true);
+    removeOpening(occupied.row);
+  } else if (mode === 'move') {
+    if (!selectedOpening) return message('map-status', '옮길 문이나 창문을 먼저 누르세요.', true);
+    const { row } = selectedOpening;
+    const span = row.querySelector('[name=window-width]')?.valueAsNumber;
+    if (span) {
+      const error = windowRangeProblem(wall, offset, span, row);
+      if (error) return message('map-status', error, true);
+    }
+    setPosition(row, wall, offset);
+  } else {
+    if (mode === 'window' && occupied?.kind === 'window') {
+      selectWindowForEditing(occupied.row);
+      windowHeightPicker.focus({ preventScroll: true });
+      return message('map-status', '창문의 높이, 시작 위치, 유리를 선택하세요. 너비는 끝 칸을 드래그해 바꿀 수 있습니다.');
+    }
+    if (occupied) return message('map-status', '이미 문이나 창문이 있는 칸입니다.', true);
+    if (mode === 'window') {
+      const error = windowRangeProblem(wall, offset, 1);
+      if (error) return message('map-status', error, true);
+    }
+    addOpening(mode, wall, offset);
+  }
+  refreshPreview({ x, z });
+}
+
+function renderPlanCells(plan) {
+  const { width, depth } = plan;
+  const cell = Number(planStage.dataset.cell);
+  const imageWidth = width * cell + 2;
+  const imageHeight = depth * cell + 2;
+  planStage.style.width = `${imageWidth}px`;
+  planStage.style.minWidth = `${width * 18 + 2}px`;
+  planStage.style.aspectRatio = `${imageWidth} / ${imageHeight}`;
+  const insetX = 100 / imageWidth;
+  const insetZ = 100 / imageHeight;
+  planCells.style.inset = `${insetZ}% ${insetX}%`;
+  planCells.style.gridTemplate = `repeat(${depth}, 1fr) / repeat(${width}, 1fr)`;
+  const occupied = new Map();
+  for (const [key, kind] of [['doors', 'door'], ['windows', 'window']]) {
+    (plan[key] || []).forEach(({ x, z, width = 1, height = 1, bottom_y = defaultWindowBottom, glass = defaultWindowGlass }, index) => {
+      const { wall, offset } = cellPosition(x, z, depth);
+      const item = {
+        kind, row: openingRows[kind].children[index], start: offset, end: offset + width - 1,
+        height, bottom: bottom_y, glass,
+      };
+      for (let position = item.start; position <= item.end; position++) {
+        occupied.set(`${wall}:${position}`, item);
+      }
+    });
+  }
+  wallCells.clear();
+  const buttons = [];
+  for (let z = 0; z < depth; z++) {
+    for (let x = 0; x < width; x++) {
+      const xEdge = x === 0 || x === width - 1;
+      const zEdge = z === 0 || z === depth - 1;
+      if (xEdge === zEdge) continue;
+      const { wall, offset } = cellPosition(x, z, depth);
+      const key = `${wall}:${offset}`;
+      const item = occupied.get(key);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'map-cell';
+      button.dataset.x = x;
+      button.dataset.z = z;
+      button.dataset.wall = wall;
+      button.dataset.offset = offset;
+      wallCells.set(key, { item, button });
+      button.style.gridArea = `${z + 1} / ${x + 1}`;
+      let label = item ? openingLabels[item.kind] : '빈 외벽';
+      if (item?.kind === 'window') label += `, 높이 ${item.height}블록, 시작 높이 ${item.bottom}블록, ${materialInfo[item.glass][0]}`;
+      button.setAttribute('aria-label', `${wallLabels[wall]} ${offset}번, ${label}`);
+      button.setAttribute('aria-pressed', 'false');
+      button.addEventListener('click', () => editMapCell(x, z, item, button));
+      buttons.push(button);
+    }
+  }
+  planCells.replaceChildren(...buttons);
+}
+
+generate.addEventListener('click', async () => {
+  if (!previewedPlan) return;
+  download.hidden = true;
+  setBusy(true);
+  try {
+    const result = await post('/api/generate', previewedPlan);
+    download.href = result.files.schem;
+    download.hidden = false;
+    message('review-status', '파일을 생성했습니다.');
+  } catch (error) {
+    message('review-status', error.message, true);
+  } finally {
+    setBusy(false);
+  }
+});
+
+function showMaterialCounts(counts) {
+  const items = Object.entries(counts).flatMap(([id, count]) => {
+    const name = document.createElement('dt');
+    const amount = document.createElement('dd');
+    name.textContent = materialInfo[id][0];
+    amount.textContent = count.toLocaleString('ko-KR') + '개';
+    return [name, amount];
+  });
+  byId('material-counts').replaceChildren(...items);
+}
+
+let renderer, frame, resources = [];
+function clear3d() {
+  cancelAnimationFrame(frame);
+  for (const resource of resources) resource.dispose();
+  resources = [];
+  if (renderer) renderer.dispose();
+  renderer = null;
+  byId('show-roof').onchange = null;
+  byId('view3d').replaceChildren();
+  byId('preview-3d').hidden = true;
+}
+
+function paneFootprint(state) {
+  return [
+    state.includes('west=true') ? 0 : 7 / 16,
+    state.includes('east=true') ? 1 : 9 / 16,
+    state.includes('north=true') ? 0 : 7 / 16,
+    state.includes('south=true') ? 1 : 9 / 16,
+  ];
+}
+
 function render3d(blocks, plan) {
-  const el = document.getElementById('view3d');
-  if (renderer) { cancelAnimationFrame(frame); renderer.dispose(); el.innerHTML = ''; }
+  const el = byId('view3d');
   const scene = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(45, el.clientWidth / el.clientHeight, 0.1, 1000);
   renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -119,30 +806,66 @@ function render3d(blocks, plan) {
   scene.add(new THREE.AmbientLight(0xffffff, 0.6));
   const sun = new THREE.DirectionalLight(0xffffff, 0.7); sun.position.set(30, 50, 20); scene.add(sun);
 
-  const colors = { stone_bricks: 0x8a8a8a, oak_planks: 0xb8945f, oak_log: 0x6b4f2a, oak_slab: 0xa07f4f, oak_door: 0x7a5a30 };
-  const geo = new THREE.BoxGeometry(1, 1, 1);
-  const group = new THREE.Group();
-  const showRoof = false; // roof hidden so the inside is visible
-  for (const [x, y, z, b] of blocks) {
-    const id = b.replace('minecraft:', '').split('[')[0];
-    if (id === 'oak_slab' && !showRoof) continue;
-    const isDoor = id === 'oak_door';
-    const m = new THREE.Mesh(isDoor ? new THREE.BoxGeometry(1, 1, 0.2) : geo,
-      new THREE.MeshLambertMaterial({ color: colors[id] || 0xff00ff }));
-    m.position.set(x - plan.width / 2 + 0.5, y + 0.5, z - plan.depth / 2 + 0.5);
-    if (isDoor && /facing=(east|west)/.test(b)) m.rotation.y = Math.PI / 2;
-    group.add(m);
+  const cube = new THREE.BoxGeometry(1, 1, 1);
+  const door = new THREE.BoxGeometry(1, 1, 0.1875);
+  const slab = new THREE.BoxGeometry(1, 0.5, 1);
+  resources.push(cube, door, slab);
+  const roof = new THREE.Group();
+  scene.add(roof);
+  const roofToggle = byId('show-roof');
+  roof.visible = roofToggle.checked;
+  roofToggle.onchange = () => { roof.visible = roofToggle.checked; };
+  const groups = new Map();
+  for (const block of blocks) {
+    const id = block[3].replace('minecraft:', '').split('[')[0];
+    if (!groups.has(id)) groups.set(id, []);
+    groups.get(id).push(block);
   }
-  scene.add(group);
+  const matrix = new THREE.Object3D();
+  for (const [id, cells] of groups) {
+    const isDoor = id.endsWith('_door');
+    const isRoof = id.endsWith('_slab');
+    const isPane = id.endsWith('_pane');
+    const geometry = isDoor ? door : isRoof ? slab : cube;
+    const glass = windowGlass.includes(id);
+    const clearGlass = id === defaultWindowGlass || id === 'glass_pane';
+    const opacity = id === 'tinted_glass' ? 0.8 : clearGlass ? 0.35 : 0.55;
+    const material = new THREE.MeshLambertMaterial({
+      color: materialInfo[id][1], transparent: glass, opacity: glass ? opacity : 1,
+    });
+    resources.push(material);
+    const mesh = new THREE.InstancedMesh(geometry, material, cells.length);
+    resources.push(mesh);
+    cells.forEach(([x, y, z, state], index) => {
+      const [left, right, top, bottom] = isPane ? paneFootprint(state) : [0, 1, 0, 1];
+      matrix.scale.set(right - left, 1, bottom - top);
+      matrix.position.set(
+        x - plan.width / 2 + (left + right) / 2,
+        y + (isRoof ? 0.25 : 0.5),
+        z - plan.depth / 2 + (top + bottom) / 2,
+      );
+      matrix.rotation.y = isDoor && /facing=(east|west)/.test(state) ? Math.PI / 2 : 0;
+      matrix.updateMatrix();
+      mesh.setMatrixAt(index, matrix.matrix);
+    });
+    (isRoof ? roof : scene).add(mesh);
+  }
 
   let ang = 0.8, tilt = 0.6, dragging = false, px = 0, py = 0;
-  const dist = Math.max(plan.width, plan.depth) * 1.6 + 6;
-  el.onpointerdown = (e) => { dragging = true; px = e.clientX; py = e.clientY; };
-  window.onpointerup = () => dragging = false;
-  el.onpointermove = (e) => {
+  const dist = Math.max(plan.width, plan.depth, plan.height) * 1.6 + 6;
+  el.onpointerdown = event => {
+    el.setPointerCapture(event.pointerId);
+    dragging = true;
+    px = event.clientX;
+    py = event.clientY;
+  };
+  el.onpointerup = el.onpointercancel = () => { dragging = false; };
+  el.onpointermove = event => {
     if (!dragging) return;
-    ang -= (e.clientX - px) * 0.01; tilt = Math.min(1.4, Math.max(0.1, tilt + (e.clientY - py) * 0.01));
-    px = e.clientX; py = e.clientY;
+    ang -= (event.clientX - px) * 0.01;
+    tilt = Math.min(1.4, Math.max(0.1, tilt + (event.clientY - py) * 0.01));
+    px = event.clientX;
+    py = event.clientY;
   };
   (function loop() {
     cam.position.set(Math.cos(ang) * Math.cos(tilt) * dist, Math.sin(tilt) * dist, Math.sin(ang) * Math.cos(tilt) * dist);

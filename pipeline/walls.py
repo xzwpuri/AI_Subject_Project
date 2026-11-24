@@ -44,7 +44,7 @@ def deskew(image_bgr: np.ndarray) -> Tuple[np.ndarray, float]:
     if lines is None:
         return image_bgr, 0.0
     devs = []
-    for x1, y1, x2, y2 in lines[:, 0]:
+    for x1, y1, x2, y2 in lines.reshape(-1, 4):
         ang = np.degrees(np.arctan2(y2 - y1, x2 - x1))
         dev = (ang + 45) % 90 - 45  # deviation from nearest axis
         if abs(dev) < ANGLE_TOL_DEG:
@@ -70,7 +70,7 @@ def detect_segments(binary: np.ndarray) -> List[Tuple[str, float, float, float]]
     out = []
     if lines is None:
         return out
-    for x1, y1, x2, y2 in lines[:, 0]:
+    for x1, y1, x2, y2 in lines.reshape(-1, 4):
         ang = abs(np.degrees(np.arctan2(y2 - y1, x2 - x1))) % 180
         if ang < ANGLE_TOL_DEG or ang > 180 - ANGLE_TOL_DEG:
             out.append(("H", (y1 + y2) / 2, min(x1, x2), max(x1, x2)))

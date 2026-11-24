@@ -10,7 +10,8 @@ import time
 import cv2
 import numpy as np
 
-from builder.build_house import build_house
+from builder.build_house import build_blocks, build_house
+from builder.materials import WINDOW_GLASS
 from pipeline.match import DEFAULT_HEIGHT, to_floorplan
 from pipeline.ocr import run_ocr
 from pipeline.walls import deskew, find_rectangle, preprocess
@@ -42,47 +43,76 @@ def draw_debug(image, ocr_items, info, assigned):
     return vis
 
 
-def draw_topview(plan, cell=24):
+TOPVIEW_CELL = 24
+
+
+def draw_topview(plan, cell=TOPVIEW_CELL, *, blocks=None):
     w, d = plan["width"], plan["depth"]
     img = np.full((d * cell + 2, w * cell + 2, 3), 245, np.uint8)
-    doors = {(dr["x"], dr["z"]) for dr in plan["doors"]}
+    ground_wall = {}
+    windows = set()
+    glass_states = {f"minecraft:{block}" for block in WINDOW_GLASS}
+    if blocks is None:
+        blocks = build_blocks(plan)
+    for (x, y, z), state in blocks:
+        if y == 1:
+            ground_wall[x, z] = state
+        if state.partition("[")[0] in glass_states:
+            windows.add((x, z))
+    directions = {"north": (0, -1), "south": (0, 1), "west": (-1, 0), "east": (1, 0)}
     for x in range(w):
         for z in range(d):
-            edge = x in (0, w - 1) or z in (0, d - 1)
-            color = (60, 110, 160) if edge else (170, 170, 170)
-            if (x, z) in doors:
-                color = (40, 60, 200)
+            state = ground_wall.get((x, z), "")
+            door = "_door[" in state
+            color = (40, 60, 200) if door else (60, 110, 160) if state else (170, 170, 170)
+            if (x, z) in windows:
+                color = (225, 150, 50)
             cv2.rectangle(img, (x * cell + 1, z * cell + 1), ((x + 1) * cell, (z + 1) * cell), color, -1)
             cv2.rectangle(img, (x * cell + 1, z * cell + 1), ((x + 1) * cell, (z + 1) * cell), (90, 90, 90), 1)
+            if door:
+                facing = state.split("facing=", 1)[1].split(",", 1)[0]
+                dx, dz = directions[facing]
+                cx, cz = x * cell + cell // 2, z * cell + cell // 2
+                reach = cell // 3
+                cv2.arrowedLine(img, (cx - dx * reach, cz - dz * reach),
+                                (cx + dx * reach, cz + dz * reach), (255, 255, 255), 2, tipLength=0.35)
     return img
 
 
-def process(image_bgr, out_dir="output", name=None, height=DEFAULT_HEIGHT):
-    name = name or f"house_{int(time.time())}"
-    os.makedirs(out_dir, exist_ok=True)
-
+def analyze(image_bgr, height=DEFAULT_HEIGHT, *, review=False):
+    """Recognize a floor plan without creating files."""
+    if image_bgr is None or image_bgr.size == 0:
+        raise ValueError("이미지 파일을 읽을 수 없습니다.")
     image_bgr, angle = deskew(image_bgr)
     ocr_items = run_ocr(image_bgr)
     binary = preprocess(image_bgr, ocr_items)
     info = find_rectangle(binary)
-    fp = to_floorplan(info["rect"], info["doors"], ocr_items, height=height)
-    plan = fp["plan"]
+    fp = to_floorplan(info["rect"], info["doors"], ocr_items, height=height, review=review)
+    return {
+        "plan": fp["plan"],
+        "warnings": fp["warnings"],
+        "ocr": ocr_items,
+        "doors_px": info["doors"],
+        "deskew_deg": angle,
+        "debug": draw_debug(image_bgr, ocr_items, info, fp["assigned"]),
+        "binary": binary,
+    }
 
+
+def process(image_bgr, out_dir="output", name=None, height=DEFAULT_HEIGHT):
+    name = name or f"house_{int(time.time())}"
+    result = analyze(image_bgr, height)
+    plan = result["plan"]
     schem_path = build_house(plan, out_dir, name)
-    cv2.imwrite(os.path.join(out_dir, f"{name}_debug.png"), draw_debug(image_bgr, ocr_items, info, fp["assigned"]))
-    cv2.imwrite(os.path.join(out_dir, f"{name}_binary.png"), binary)
+    cv2.imwrite(os.path.join(out_dir, f"{name}_debug.png"), result["debug"])
+    cv2.imwrite(os.path.join(out_dir, f"{name}_binary.png"), result["binary"])
     cv2.imwrite(os.path.join(out_dir, f"{name}_top.png"), draw_topview(plan))
     with open(os.path.join(out_dir, f"{name}.json"), "w") as f:
         json.dump(plan, f, indent=2)
 
     return {
-        "name": name,
-        "plan": plan,
-        "ocr": ocr_items,
-        "doors_px": info["doors"],
-        "schem": schem_path,
-        "deskew_deg": angle,
-    }
+        key: result[key] for key in ("plan", "ocr", "doors_px", "deskew_deg")
+    } | {"name": name, "schem": schem_path}
 
 
 if __name__ == "__main__":

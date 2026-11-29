@@ -26,6 +26,7 @@ from builder.materials import (
     BLOCKS, DEFAULT_WINDOW_GLASS, GLASS_BLOCKS, GLASS_PANES, OPTIONS, PARTS, PRESETS, WINDOW_GLASS,
 )
 from pipeline.match import DEFAULT_HEIGHT
+from pipeline.ocr import detector_directory, run_ocr
 from pipeline.run import TOPVIEW_CELL, analyze, draw_topview, process
 
 OUT_DIR = os.path.abspath("output")
@@ -56,6 +57,20 @@ def uploaded_image():
     if image is None:
         raise ValueError("이미지 파일을 읽을 수 없습니다.")
     return image
+
+
+@app.post("/api/ocr/dimensions")
+def dimension_ocr():
+    try:
+        image = uploaded_image()
+    except ValueError as error:
+        return jsonify(error=str(error)), 400
+    try:
+        items = run_ocr(image)
+    except (ImportError, RuntimeError, ValueError):
+        app.logger.exception("Dimension OCR failed")
+        return jsonify(error="치수 OCR 모델을 실행할 수 없습니다. 모델 설치와 경로를 확인해주세요."), 503
+    return jsonify(items=items, detector_source="configured" if detector_directory() else "pretrained")
 
 
 @app.post("/api/analyze")

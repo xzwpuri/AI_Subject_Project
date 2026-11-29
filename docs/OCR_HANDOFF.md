@@ -1,6 +1,6 @@
 # Prototype 치수 OCR 연결
 
-OCR 모델 전달 ZIP의 `det_inference` 폴더 전체를 저장소 루트의 `models/det_inference/`에 복사한 뒤 서버를 시작합니다. 현재 의존성은 저장소의 `requirements.txt`를 따릅니다.
+브랜치를 체크아웃하면 저장소의 `models/det_inference/`에 추가 학습된 검출기가 포함되어 있습니다. `python -m pip install -r requirements.txt`로 의존성을 설치하고 `python app.py`로 서버를 시작합니다. 첫 실행 시 사전학습 숫자 인식기를 내려받기 위한 인터넷 연결이 필요할 수 있습니다.
 
 ```text
 AI_Subject_Project/
@@ -12,7 +12,7 @@ AI_Subject_Project/
       inference.pdiparams
 ```
 
-다른 위치에 설치했다면 서버 실행 전에 `PP_OCR_DET_MODEL_DIR`를 해당 폴더로 지정합니다. 두 위치 모두 설정되지 않으면 공식 사전학습 검출기를 사용합니다. 폴더가 불완전하면 오류를 반환합니다. 모델 파일은 별도 ZIP으로 공유합니다.
+다른 위치에 설치했다면 서버 실행 전에 `PP_OCR_DET_MODEL_DIR`를 해당 폴더로 지정합니다. 두 위치 모두 설정되지 않으면 공식 사전학습 검출기를 사용합니다. 폴더가 불완전하면 오류를 반환합니다. 검출기는 [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR)의 PP-OCRv6_medium_det를 도면 치수 검출용으로 추가 학습한 결과입니다. [Apache 2.0 라이선스](../models/det_inference/LICENSE)를 함께 제공합니다.
 
 ## 웹에서 호출
 

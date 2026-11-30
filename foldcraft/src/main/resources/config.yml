@@ -1,0 +1,13 @@
+performance:
+  max-schematic-blocks: 50000
+  max-schematic-volume: 2000000
+  max-active-displays: 100
+  max-spawns-per-tick: 20
+  max-block-placements-per-tick: 40
+animation:
+  speeds: [12, 8, 4]
+  sound: true
+  particles: true
+
+transfer:
+  web-url: http://127.0.0.1:8000

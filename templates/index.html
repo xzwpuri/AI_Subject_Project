@@ -1,0 +1,2824 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>설계도 맡겨도 · 격자 도면 → Minecraft</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Black+Han+Sans&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --bg: #1a1a1a;
+  --bg-s: #252525;
+  --bg-e: #2f2f2f;
+  --bg-h: #383838;
+  --bd: #3d3d3d;
+  --bd-h: #575757;
+  --green: #4c9a2a;
+  --green-h: #5cb832;
+  --green-d: #356f1d;
+  --gold: #f5a623;
+  --gold-bg: #362b12;
+  --orange: #fb923c;
+  --red: #d64535;
+  --red-bg: #3b1a1a;
+  --cyan: #38bdf8;
+  --tx: #eceae6;
+  --tx-d: #a6a49f;
+  --tx-m: #72727a;
+  --pixel: 'Press Start 2P', monospace;
+  --heading: 'Black Han Sans', 'Pretendard Variable', sans-serif;
+  --body: 'Pretendard Variable', 'Pretendard', 'Noto Sans KR', -apple-system, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --radius: 4px;
+  --shadow-sm: 2px 2px 0 rgba(0, 0, 0, .35);
+}
+[hidden] { display: none !important; }
+html { font-size: 16px; scroll-behavior: smooth; }
+body {
+  font-family: var(--body);
+  color: var(--tx);
+  background-color: var(--bg);
+  min-height: 100vh;
+  line-height: 1.6;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, .02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, .02) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+a { color: var(--green-h); text-decoration: none; }
+img { max-width: 100%; display: block; }
+input, select, button { font-family: inherit; font-size: inherit; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+
+/* ═══════════════ HEADER & STEPPER ═══════════════ */
+.header { padding: 24px 20px 4px; text-align: center; }
+.logo-btn {
+  background: none; border: 0; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 6px 10px; border-radius: var(--radius);
+}
+.logo-btn:hover { background: rgba(255, 255, 255, .04); }
+.logo-pixel {
+  font-family: var(--pixel);
+  font-size: clamp(.78rem, 2.2vw, 1.05rem);
+  color: var(--green-h);
+  letter-spacing: 1px;
+  text-shadow: 2px 2px 0 #101010;
+}
+.logo-pick { font-size: 1.25rem; }
+.logo-sub { font-size: .8rem; color: var(--tx-m); margin-top: 2px; }
+
+.stepper {
+  display: flex; align-items: center; justify-content: center;
+  padding: 18px 16px 20px; max-width: 680px; margin: 0 auto;
+}
+.step-item {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  background: none; border: 0; padding: 0; color: inherit; cursor: default; flex-shrink: 0;
+}
+.step-item.reachable { cursor: pointer; }
+.step-circle {
+  width: 34px; height: 34px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--pixel); font-size: .58rem;
+  background: var(--bg-s); border: 2px solid var(--bd); color: var(--tx-m);
+  transition: all .2s; box-shadow: var(--shadow-sm);
+}
+.step-item.reachable:hover .step-circle { border-color: var(--green-h); transform: translateY(-1px); }
+.step-item.active .step-circle {
+  background: var(--green); border-color: var(--green-h); color: #fff;
+  box-shadow: 0 0 14px rgba(76, 154, 42, .45);
+}
+.step-item.done .step-circle { background: var(--green-d); border-color: var(--green); color: #fff; }
+.step-label { font-size: .72rem; color: var(--tx-m); white-space: nowrap; }
+.step-item.active .step-label { color: var(--green-h); font-weight: 700; }
+.step-item.done .step-label { color: var(--tx-d); }
+.step-line {
+  flex: 1; height: 2px; background: var(--bd); min-width: 22px; margin: 0 6px 22px;
+}
+.step-line.done { background: var(--green); }
+@media (max-width: 520px) {
+  .step-circle { width: 28px; height: 28px; font-size: .48rem; }
+  .step-label { font-size: .62rem; }
+  .step-line { min-width: 12px; margin: 0 3px 20px; }
+}
+
+/* ═══════════════ CONTAINERS & CARDS ═══════════════ */
+.container { max-width: 820px; margin: 0 auto; padding: 0 20px 64px; transition: max-width .22s ease; }
+.container.wide { max-width: 1220px; }
+
+.step-panel { display: none; }
+.step-panel.active { display: block; animation: fadeUp .25s ease; }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.card {
+  background: var(--bg-s); border: 1px solid var(--bd); border-radius: var(--radius);
+  padding: 22px; margin-bottom: 16px; box-shadow: var(--shadow-sm);
+}
+.card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; flex-wrap: wrap; margin-bottom: 12px;
+}
+.card-title {
+  font-family: var(--heading); font-size: 1.16rem; color: var(--green-h);
+  letter-spacing: .4px; font-weight: 400;
+}
+.card-sub { font-size: .85rem; color: var(--tx-d); margin-bottom: 12px; }
+
+/* ═══════════════ BUTTONS ═══════════════ */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 10px 18px; border: 2px solid transparent; border-radius: var(--radius);
+  font-weight: 700; font-size: .88rem; cursor: pointer;
+  transition: all .12s; user-select: none; text-decoration: none; line-height: 1.2;
+}
+.btn:active:not(:disabled) { transform: translateY(2px); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn-primary {
+  background: var(--green); border-color: var(--green-d); color: #fff;
+  box-shadow: 0 4px 0 var(--green-d);
+}
+.btn-primary:hover:not(:disabled) { background: var(--green-h); text-decoration: none; }
+.btn-primary:active:not(:disabled) { box-shadow: 0 1px 0 var(--green-d); }
+
+.btn-gold {
+  background: #d48817; border-color: #935b0b; color: #fff;
+  box-shadow: 0 4px 0 #935b0b;
+}
+.btn-gold:hover:not(:disabled) { background: #e59722; text-decoration: none; }
+.btn-gold:active:not(:disabled) { box-shadow: 0 1px 0 #935b0b; }
+
+.btn-secondary {
+  background: var(--bg-e); border-color: var(--bd); color: var(--tx);
+  box-shadow: 0 3px 0 #141414;
+}
+.btn-secondary:hover:not(:disabled) { background: var(--bg-h); border-color: var(--bd-h); text-decoration: none; }
+.btn-secondary:active:not(:disabled) { box-shadow: 0 1px 0 #141414; }
+
+.btn-lg { padding: 14px 24px; font-size: .98rem; }
+.btn-sm { padding: 6px 11px; font-size: .79rem; box-shadow: 0 2px 0 #141414; }
+.btn-block { width: 100%; }
+
+.action-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 18px; }
+.action-row.center { justify-content: center; }
+.action-row.between { justify-content: space-between; }
+
+/* ═══════════════ LANDING (PANEL 0) ═══════════════ */
+.hero-title {
+  font-family: var(--heading); font-size: clamp(1.45rem, 4vw, 2.05rem);
+  color: var(--tx); text-align: center; margin: 8px 0 8px; line-height: 1.45; font-weight: 400;
+}
+.hero-sub { text-align: center; color: var(--tx-d); font-size: .94rem; margin-bottom: 22px; }
+.guide-list { list-style: none; padding: 0; }
+.guide-list li {
+  padding: 7px 0 7px 26px; position: relative; color: var(--tx-d); font-size: .9rem; line-height: 1.65;
+}
+.guide-list li strong { color: var(--tx); }
+.guide-list li::before {
+  content: ''; position: absolute; left: 0; top: 13px;
+  width: 13px; height: 13px; border-radius: 2px;
+  background: var(--green); box-shadow: 2px 2px 0 var(--green-d);
+}
+.guide-warn {
+  margin-top: 12px; padding: 11px 14px;
+  background: var(--gold-bg); border-left: 3px solid var(--gold);
+  border-radius: var(--radius); font-size: .84rem; color: #f7c56e; line-height: 1.55;
+}
+
+/* ═══════════════ STEP 1 : UPGRADED GRID EDITOR ═══════════════ */
+.editor-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(290px, .85fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 980px) { .editor-layout { grid-template-columns: minmax(0, 1fr); } }
+
+.editor-toolbar {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  justify-content: space-between; margin-bottom: 10px;
+}
+.tool-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tool-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 13px; border-radius: var(--radius);
+  background: var(--bg); border: 1px solid var(--bd);
+  color: var(--tx-d); font-size: .83rem; font-weight: 700; cursor: pointer;
+  transition: all .14s;
+}
+.tool-btn kbd {
+  font-family: var(--mono); font-size: .68rem; opacity: .6;
+  background: rgba(255,255,255,.07); padding: 1px 5px; border-radius: 2px;
+}
+.tool-btn:hover { border-color: var(--bd-h); color: var(--tx); }
+.tool-btn.active {
+  background: rgba(76, 154, 42, .22);
+  border-color: var(--green-h); color: #fff;
+  box-shadow: inset 0 0 0 1px var(--green);
+}
+.tool-btn[data-tool="line"].active {
+  background: rgba(251, 146, 60, .2);
+  border-color: var(--orange);
+  box-shadow: inset 0 0 0 1px var(--orange);
+}
+.tool-btn[data-tool="door"].active {
+  background: rgba(56, 189, 248, .2);
+  border-color: var(--cyan);
+  box-shadow: inset 0 0 0 1px var(--cyan);
+}
+.tool-btn[data-tool="pen"].active {
+  background: rgba(245, 166, 35, .2);
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+.tool-btn[data-tool="erase"].active {
+  background: rgba(214, 69, 53, .2);
+  border-color: var(--red);
+  box-shadow: inset 0 0 0 1px var(--red);
+}
+
+.subtool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 8px; padding: 8px 12px; margin-bottom: 10px;
+  background: var(--bg); border: 1px solid var(--bd); border-radius: var(--radius);
+}
+.sub-pill-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sub-pill {
+  padding: 5px 10px; border-radius: 3px; border: 1px solid var(--bd);
+  background: var(--bg-s); color: var(--tx-d); font-size: .78rem; font-weight: 600; cursor: pointer;
+}
+.sub-pill:hover { color: var(--tx); border-color: var(--bd-h); }
+.sub-pill.active { background: var(--green); border-color: var(--green-h); color: #fff; }
+.sub-pill[data-sub="room"].active { background: #c26a1b; border-color: var(--orange); color: #fff; }
+.sub-pill[data-sub="carve"].active { background: #9b2c2c; border-color: var(--red); color: #fff; }
+
+.pen-width-btn {
+  padding: 4px 9px; border-radius: 3px; border: 1px solid var(--bd);
+  background: var(--bg-s); color: var(--tx-d); font-size: .76rem; cursor: pointer;
+}
+.pen-width-btn.active { background: #523d10; border-color: var(--gold); color: #fde68a; }
+
+.grid-canvas-shell {
+  background: #131619;
+  border: 2px solid var(--bd);
+  border-radius: var(--radius);
+  padding: 8px;
+  overflow: auto;
+  display: flex;
+  justify-content: center;
+}
+#editor-canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  background: #171b20;
+  border-radius: 2px;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.canvas-legend {
+  display: flex; gap: 12px; padding: 10px 4px 2px;
+  font-size: .76rem; color: var(--tx-d); flex-wrap: wrap;
+}
+.legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.legend-dot { width: 11px; height: 11px; border-radius: 2px; display: inline-block; }
+
+.closure-banner {
+  padding: 10px 13px; border-radius: var(--radius);
+  font-size: .83rem; font-weight: 600; margin-bottom: 12px;
+  border: 1px solid var(--bd); background: var(--bg); color: var(--tx-d);
+}
+.closure-banner.ok {
+  background: rgba(76, 154, 42, .14);
+  border-color: rgba(92, 184, 50, .45); color: #bfeeb0;
+}
+.closure-banner.warn {
+  background: var(--gold-bg);
+  border-color: rgba(245, 166, 35, .45); color: #f7c56e;
+}
+
+.inspector-box {
+  background: var(--bg); border: 1px solid var(--bd);
+  border-radius: var(--radius); padding: 11px 12px;
+  margin-bottom: 10px; max-height: 195px; overflow-y: auto;
+}
+.inspector-title {
+  font-size: .78rem; font-weight: 700; color: var(--tx-d);
+  margin-bottom: 6px; display: flex; justify-content: space-between;
+}
+.seg-list { list-style: none; display: flex; flex-direction: column; gap: 5px; font-size: .78rem; }
+.seg-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 5px 8px; background: var(--bg-s); border: 1px solid var(--bd); border-radius: 3px;
+}
+.seg-badge {
+  font-family: var(--mono); font-size: .72rem; font-weight: 700;
+  padding: 1px 6px; border-radius: 2px;
+}
+.seg-badge.outer { background: rgba(76, 154, 42, .22); color: #9be884; }
+.seg-badge.inner { background: rgba(251, 146, 60, .2); color: #fdba74; }
+.seg-badge.door { background: rgba(56, 189, 248, .2); color: #7dd3fc; }
+.seg-badge.cand { background: rgba(245, 166, 35, .22); color: #fcd34d; }
+
+/* ═══════════════ STEP 2 : OCR & SCALE SELECTION ═══════════════ */
+.scale-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+@media (max-width: 880px) { .scale-layout { grid-template-columns: minmax(0, 1fr); } }
+
+#scale-canvas {
+  display: block; width: 100%; height: auto;
+  background: #16191c; border: 1px solid var(--bd); border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.ocr-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+.ocr-chip {
+  padding: 6px 11px; border-radius: var(--radius);
+  background: var(--bg); border: 1px solid var(--bd);
+  color: var(--tx); font-family: var(--mono); font-size: .8rem; cursor: pointer;
+}
+.ocr-chip:hover { border-color: var(--gold); }
+.ocr-chip.active {
+  background: rgba(245, 166, 35, .2); border-color: var(--gold); color: #fde68a;
+}
+
+.scale-formula-box {
+  padding: 13px 14px; border-radius: var(--radius); margin: 12px 0;
+  background: rgba(76, 154, 42, .12); border: 1px solid rgba(92, 184, 50, .45);
+}
+.scale-formula-box.invalid {
+  background: var(--red-bg); border: 1px solid rgba(214, 69, 53, .55);
+}
+.scale-big { font-family: var(--heading); font-size: 1.15rem; color: #ccf3be; font-weight: 400; }
+.scale-formula-box.invalid .scale-big { color: #fca5a5; }
+.scale-detail { font-size: .81rem; color: var(--tx-d); margin-top: 4px; }
+.suggest-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+/* ═══════════════ FORM CONTROLS ═══════════════ */
+.fields-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.materials-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+  gap: 10px; margin-top: 10px;
+}
+@media (max-width: 520px) { .fields-grid-2 { grid-template-columns: 1fr; } }
+
+label.field-label {
+  display: flex; flex-direction: column; gap: 4px;
+  font-size: .79rem; color: var(--tx-d); font-weight: 500;
+}
+.form-input, .form-select {
+  width: 100%; background: var(--bg); border: 1px solid var(--bd);
+  border-radius: var(--radius); padding: 8px 10px; color: var(--tx); outline: none;
+}
+.form-input[type=number] { font-family: var(--mono); }
+.form-input:focus, .form-select:focus { border-color: var(--green-h); }
+.form-select {
+  cursor: pointer; appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%23a6a49f' stroke-width='1.6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center; padding-right: 28px;
+}
+.swatch-select { display: flex; align-items: center; gap: 7px; }
+.block-swatch {
+  width: 20px; height: 20px; flex-shrink: 0; border-radius: 3px;
+  border: 1px solid var(--bd-h);
+}
+.section-divider { border-top: 1px solid var(--bd); margin: 15px 0 12px; }
+.sub-heading {
+  font-size: .88rem; font-weight: 700; color: var(--tx);
+  margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;
+}
+
+/* ═══════════════ STEP 3 : PREVIEW & CONVERTED TABLE ═══════════════ */
+.chips-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.info-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--bg); border: 1px solid var(--bd); border-radius: var(--radius);
+  padding: 6px 11px; font-size: .8rem; color: var(--tx-d);
+}
+.info-chip strong { color: var(--green-h); font-family: var(--mono); }
+
+.preview-workspace {
+  display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.15fr);
+  gap: 16px; align-items: start;
+}
+@media (max-width: 900px) { .preview-workspace { grid-template-columns: minmax(0, 1fr); } }
+
+.topview-box {
+  background: #151515; border: 1px solid var(--bd); border-radius: var(--radius);
+  padding: 14px; display: flex; justify-content: center; overflow: auto; max-height: 360px;
+}
+#top { image-rendering: pixelated; max-height: 320px; width: auto; border: 1px solid var(--bd); }
+
+.coord-table {
+  width: 100%; border-collapse: collapse; font-size: .78rem; margin-top: 8px;
+}
+.coord-table th {
+  text-align: left; padding: 6px 8px; color: var(--tx-m);
+  border-bottom: 1px solid var(--bd); font-weight: 600;
+}
+.coord-table td {
+  padding: 5px 8px; border-bottom: 1px solid rgba(61, 61, 61, .5);
+  font-family: var(--mono); color: var(--tx-d);
+}
+
+.viewer-toolbar {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 8px; margin-bottom: 10px;
+}
+.roof-toggle {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: .82rem; color: var(--tx-d); cursor: pointer; user-select: none;
+}
+.roof-toggle input { accent-color: var(--green); width: 15px; height: 15px; }
+
+#view3d {
+  width: 100%; height: 400px; border-radius: var(--radius);
+  border: 1px solid var(--bd);
+  background: radial-gradient(circle at 50% 35%, #2a3546 0%, #181e27 100%);
+  touch-action: none; cursor: grab; overflow: hidden;
+}
+#view3d:active { cursor: grabbing; }
+
+#material-counts {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px; margin-top: 8px;
+}
+.mat-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: var(--bg); border: 1px solid var(--bd); border-radius: var(--radius);
+  padding: 6px 10px; font-size: .8rem;
+}
+.mat-item dt {
+  display: flex; align-items: center; gap: 6px; color: var(--tx-d);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.mat-dot { width: 12px; height: 12px; border-radius: 2px; flex-shrink: 0; border: 1px solid rgba(255,255,255,.2); }
+.mat-item dd { font-family: var(--mono); font-weight: 700; color: var(--tx); }
+
+/* ═══════════════ STEP 4 : DOWNLOAD & TRANSFER ═══════════════ */
+.complete-hero { text-align: center; padding: 14px 12px 6px; }
+.complete-icon { font-size: 2.6rem; margin-bottom: 6px; }
+.complete-title { font-family: var(--heading); font-size: 1.6rem; color: var(--green-h); font-weight: 400; }
+.complete-sub { color: var(--tx-d); font-size: .9rem; margin-top: 4px; }
+
+.delivery-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px; margin-top: 16px;
+}
+@media (max-width: 720px) { .delivery-grid { grid-template-columns: 1fr; } }
+
+.code-box {
+  margin-top: 12px; padding: 14px; background: #141914;
+  border: 2px solid var(--green); border-radius: var(--radius); text-align: center;
+}
+.code-command {
+  font-family: var(--mono); font-size: 1rem; font-weight: 700;
+  color: var(--green-h); background: #0d100d; border: 1px solid var(--bd);
+  padding: 9px 11px; border-radius: var(--radius); word-break: break-all; margin-bottom: 9px;
+}
+.code-meta { font-size: .78rem; color: var(--gold); margin-top: 7px; }
+.how-to-list { padding-left: 18px; color: var(--tx-d); font-size: .83rem; margin-top: 12px; }
+.how-to-list li { margin-bottom: 5px; line-height: 1.55; }
+code {
+  font-family: var(--mono); background: var(--bg); border: 1px solid var(--bd);
+  padding: 2px 6px; border-radius: 3px; font-size: .79rem; color: var(--green-h);
+}
+
+/* ═══════════════ STATUS & TOAST ═══════════════ */
+.status { min-height: 22px; font-size: .84rem; color: var(--tx-d); margin-top: 8px; }
+.status:empty { display: none; }
+.status.err {
+  background: var(--red-bg); border: 1px solid rgba(214, 69, 53, .45);
+  color: #f7b4ad; padding: 9px 12px; border-radius: var(--radius);
+}
+.status.busy::before {
+  content: ''; display: inline-block; width: 13px; height: 13px; margin-right: 8px;
+  border: 2px solid var(--bd-h); border-top-color: var(--green-h);
+  border-radius: 50%; vertical-align: -2px; animation: spin .75s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.hint { color: var(--tx-m); font-size: .79rem; line-height: 1.5; }
+
+.toast-wrap {
+  position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+  z-index: 300; display: flex; flex-direction: column; gap: 8px;
+  max-width: 92vw; pointer-events: none;
+}
+.toast {
+  padding: 10px 17px; border-radius: var(--radius); font-size: .85rem; font-weight: 600;
+  text-align: center; box-shadow: 0 6px 20px rgba(0, 0, 0, .55); animation: fadeUp .2s ease;
+}
+.toast.ok { background: #1d3518; border: 1px solid var(--green-h); color: #ccf3be; }
+.toast.err { background: var(--red-bg); border: 1px solid var(--red); color: #f8b4ad; }
+
+.footer { text-align: center; padding: 22px 20px 34px; font-size: .74rem; color: var(--tx-m); }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <button type="button" class="logo-btn" id="home-btn" title="안내 화면으로 이동">
+    <span class="logo-pick" aria-hidden="true">&#9935;</span>
+    <span class="logo-pixel">설계도 맡겨도</span>
+  </button>
+  <div class="logo-sub">웹 격자 도면 편집기 + 손글씨 치수 OCR &rarr; Minecraft (.schem &middot; FoldCraft)</div>
+</header>
+
+<nav class="stepper" aria-label="제작 단계">
+  <button type="button" class="step-item reachable" data-step="1"><span class="step-circle">1</span><span class="step-label">도면 그리기</span></button>
+  <span class="step-line" data-line="1" aria-hidden="true"></span>
+  <button type="button" class="step-item" data-step="2"><span class="step-circle">2</span><span class="step-label">치수·축척</span></button>
+  <span class="step-line" data-line="2" aria-hidden="true"></span>
+  <button type="button" class="step-item" data-step="3"><span class="step-circle">3</span><span class="step-label">3D 미리보기</span></button>
+  <span class="step-line" data-line="3" aria-hidden="true"></span>
+  <button type="button" class="step-item" data-step="4"><span class="step-circle">4</span><span class="step-label">완성·전송</span></button>
+</nav>
+
+<main class="container" id="main-container">
+
+  <!-- ═══════════════ PANEL 0 : GUIDE & PRESETS ═══════════════ -->
+  <section id="panel-0" class="step-panel active">
+    <h1 class="hero-title">사각형을 쓱 드래그해서 집을 만들고<br>손글씨 숫자 하나로 축척을 맞춰보세요</h1>
+    <p class="hero-sub">심즈처럼 방을 드래그해 붙이면 직사각형·ㄴ자·내부 방이 2초 만에 완성됩니다</p>
+
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">&#128208; 10초 완성 사용법</h2>
+      </div>
+      <ul class="guide-list">
+        <li><strong>방 드래그로 외곽 만들기:</strong> 격자 위를 사각형으로 드래그하면 닫힌 방이 바로 만들어집니다. 겹치거나 붙여서 한 번 더 드래그하면 <strong>ㄴ자·ㄷ자 건물로 자동 합쳐집니다!</strong> (우클릭 드래그로 모서리를 파낼 수도 있어요)</li>
+        <li><strong>방 나누기 &amp; 문 찍기:</strong> <code>방 추가(내부 벽 유지)</code>나 <code>칸막이 벽 선</code>으로 방을 나누고, <strong>문 찍기</strong> 도구로 벽을 <strong>클릭 한 번</strong> 하면 문이 생깁니다.</li>
+        <li><strong>기준 벽 옆에 숫자 적기:</strong> 벽에 표시된 칸 수(예: <code>5칸</code>)를 보고 <strong>치수 손글씨 펜</strong>으로 옆에 실제 블록 길이(예: <code>20</code>)를 적습니다.</li>
+        <li><strong>AI 치수 인식 &amp; 축척 변환:</strong> 완료를 누르면 PaddleOCR이 숫자를 읽고 <code>1칸 = 4블록</code> 축척을 계산해 3D 미리보기·<code>.schem</code> 다운로드·마크 서버 전송까지 이어집니다.</li>
+      </ul>
+      <div class="guide-warn">
+        어느 도구에서든 <strong>마우스 우클릭</strong>을 누르면 지우개로 바로 동작합니다. 축척(<code>블록/칸</code>)이 정수로 나누어떨어지지 않을 때는 반올림하지 않고 배수 후보를 안내해 드려요.
+      </div>
+    </div>
+
+    <div class="action-row center">
+      <button type="button" class="btn btn-primary btn-lg" id="start-blank-btn">&#9999;&#65039; 빈 격자에 바로 그리기 &rarr;</button>
+      <button type="button" class="btn btn-secondary" id="preset-rect-btn">&#128208; 직사각형 예시 (5&times;3칸 &rarr; 20블록)</button>
+      <button type="button" class="btn btn-secondary" id="preset-lshape-btn">&#127968; ㄴ자 + 내부 벽 예시 (6칸 &rarr; 24블록)</button>
+    </div>
+  </section>
+
+  <!-- ═══════════════ PANEL 1 : UPGRADED WEB GRID EDITOR ═══════════════ -->
+  <section id="panel-1" class="step-panel">
+    <div class="editor-layout">
+      <!-- Left: Grid Drawing Canvas -->
+      <div class="card" style="margin-bottom: 0;">
+        <div class="editor-toolbar">
+          <div class="tool-group" role="toolbar" aria-label="도면 편집 도구">
+            <button type="button" class="tool-btn active" data-tool="box" title="사각형 드래그로 방 생성·합치기 (단축키 1)">&#11035; 방 드래그 <kbd>1</kbd></button>
+            <button type="button" class="tool-btn" data-tool="line" title="내부 칸막이·직선 벽 그리기 (단축키 2)">&#128207; 칸막이·벽 선 <kbd>2</kbd></button>
+            <button type="button" class="tool-btn" data-tool="door" title="벽 클릭 한 번으로 문 설치 (단축키 3)">&#128682; 문 찍기 <kbd>3</kbd></button>
+            <button type="button" class="tool-btn" data-tool="pen" title="기준 벽 옆에 실제 블록 숫자 필기 (단축키 4)">&#9997;&#65039; 치수 손글씨 <kbd>4</kbd></button>
+            <button type="button" class="tool-btn" data-tool="erase" title="벽·문·손글씨 지우개 (단축키 5 또는 우클릭)">&#129533; 지우개 <kbd>5</kbd></button>
+          </div>
+          <div class="tool-group">
+            <select id="grid-size-select" class="form-select" style="width: auto; padding: 6px 26px 6px 9px; font-size: .8rem;" aria-label="격자 크기">
+              <option value="10x8">격자 10 &times; 8</option>
+              <option value="12x10">격자 12 &times; 10</option>
+              <option value="16x12" selected>격자 16 &times; 12</option>
+              <option value="20x16">격자 20 &times; 16</option>
+              <option value="24x18">격자 24 &times; 18</option>
+            </select>
+            <button type="button" class="btn btn-secondary btn-sm" id="undo-btn" disabled title="실행 취소 (Ctrl+Z)">&larr; 취소</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="redo-btn" disabled title="다시 실행 (Ctrl+Y)">&#8618; 재실행</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="clear-all-btn">초기화</button>
+          </div>
+        </div>
+
+        <!-- Contextual Sub-Toolbar -->
+        <div class="subtool-bar" id="subtool-bar">
+          <!-- Sub-options for 'box' tool -->
+          <div class="sub-pill-group" id="sub-box-opts">
+            <span class="hint" style="margin-right:4px;">드래그 동작:</span>
+            <button type="button" class="sub-pill active" data-sub="merge">&#10133; 공간 합치기 (ㄴ자 확장)</button>
+            <button type="button" class="sub-pill" data-sub="room">&#129521; 방 추가 (내부 벽 유지)</button>
+            <button type="button" class="sub-pill" data-sub="carve">&#10134; 공간 깎기 (오목하게 파기)</button>
+          </div>
+          <!-- Sub-options for 'pen' tool -->
+          <div class="sub-pill-group" id="sub-pen-opts" hidden>
+            <span class="hint" style="margin-right:4px;">펜 굵기:</span>
+            <button type="button" class="pen-width-btn" data-pw="3.5">가는 펜</button>
+            <button type="button" class="pen-width-btn active" data-pw="5.2">보통 펜</button>
+            <button type="button" class="pen-width-btn" data-pw="7.2">굵은 펜</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="undo-ink-btn" style="margin-left:6px;">마지막 획 지우기</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="clear-ink-btn">손글씨 전체 지우기</button>
+          </div>
+          <!-- Generic hint for line / door / erase -->
+          <span class="hint" id="tool-hint">사각형을 드래그해 방을 만드세요. 기존 방에 붙여 드래그하면 ㄴ자·ㄷ자로 합쳐집니다! (우클릭 드래그 = 공간 깎기)</span>
+        </div>
+
+        <div class="grid-canvas-shell">
+          <canvas id="editor-canvas" width="800" height="620"></canvas>
+        </div>
+
+        <div class="canvas-legend">
+          <span class="legend-item"><span class="legend-dot" style="background:#5cb832"></span> 외벽</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#fb923c"></span> 내부 벽</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#38bdf8"></span> 확정된 문 (클릭으로 토글)</span>
+          <span class="legend-item"><span class="legend-dot" style="border:2px dashed #f5a623; background:transparent;"></span> 문 후보 (클릭해 확정)</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#fde047"></span> 손글씨 치수</span>
+          <span class="legend-item" style="margin-left:auto; color:var(--tx-m);">&#128433;&#65039; 우클릭 = 빠른 지우개</span>
+        </div>
+      </div>
+
+      <!-- Right: Live Grid Coordinate Inspector & Quick Actions -->
+      <div>
+        <div class="card" style="margin-bottom: 12px;">
+          <div class="card-header" style="margin-bottom: 8px;">
+            <h2 class="card-title">&#128202; 실시간 도면 상태</h2>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-secondary btn-sm" id="quick-rect-btn">5&times;3 예시</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="quick-l-btn">ㄴ자 예시</button>
+            </div>
+          </div>
+
+          <div class="closure-banner warn" id="closure-banner">
+            방 드래그 도구로 사각형을 그려 시작해보세요!
+          </div>
+
+          <div class="inspector-box" id="candidate-box" hidden>
+            <div class="inspector-title">
+              <span>&#128161; 감지된 문 후보 (미확정 틈)</span>
+              <span id="candidate-count">0개</span>
+            </div>
+            <ul class="seg-list" id="candidate-list"></ul>
+          </div>
+
+          <div class="inspector-box">
+            <div class="inspector-title">
+              <span>벽 목록 (외벽 &middot; 내부 벽)</span>
+              <span id="wall-count">0개</span>
+            </div>
+            <ul class="seg-list" id="wall-list"></ul>
+          </div>
+
+          <div class="inspector-box" style="margin-bottom: 0;">
+            <div class="inspector-title">
+              <span>확정된 문 목록 (소속 벽 연결)</span>
+              <span id="door-count">0개</span>
+            </div>
+            <ul class="seg-list" id="door-list"></ul>
+          </div>
+        </div>
+
+        <p class="status" id="editor-status" role="status"></p>
+
+        <button type="button" class="btn btn-primary btn-lg btn-block" id="finish-draw-btn">
+          &#128269; 완료 &middot; 손글씨 치수 OCR 인식 &rarr;
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ PANEL 2 : OCR, REFERENCE WALL & SCALE ═══════════════ -->
+  <section id="panel-2" class="step-panel">
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">&#128207; 기준 벽 선택 &amp; 축척 계산</h2>
+        <span class="info-chip" id="ocr-source-badge">OCR 대기 중</span>
+      </div>
+
+      <div class="scale-layout">
+        <div>
+          <canvas id="scale-canvas" width="640" height="490"></canvas>
+          <p class="hint" style="margin-top: 8px;">
+            도면에서 <strong>벽을 직접 클릭</strong>해 기준 벽을 바꿀 수 있습니다. 금색으로 강조된 벽이 현재 기준 벽입니다.
+          </p>
+        </div>
+
+        <div>
+          <div class="sub-heading">1. OCR로 읽힌 손글씨 숫자</div>
+          <div id="ocr-items-wrap">
+            <div class="ocr-chips" id="ocr-chips"></div>
+            <p class="hint" id="ocr-message"></p>
+          </div>
+
+          <div class="section-divider"></div>
+          <div class="sub-heading">2. 기준 벽 &amp; 실제 블록 길이 확인</div>
+          <div class="fields-grid-2">
+            <label class="field-label">기준 벽 선택 (문 폭 포함 전체 칸 수)
+              <select class="form-select" id="ref-wall-select"></select>
+            </label>
+            <label class="field-label">이 기준 벽의 실제 길이 (블록)
+              <input class="form-input" id="ref-block-input" type="number" min="1" max="128" step="1" value="20" required>
+            </label>
+          </div>
+
+          <div class="scale-formula-box" id="scale-formula-box">
+            <div class="scale-big" id="scale-headline">축척 계산 중...</div>
+            <div class="scale-detail" id="scale-detail"></div>
+            <div class="suggest-row" id="scale-suggestions" hidden></div>
+          </div>
+
+          <div class="section-divider"></div>
+          <div class="sub-heading">3. 건물 높이 &middot; 지붕 &middot; 재료</div>
+          <div class="fields-grid-2">
+            <label class="field-label">벽 높이 Y ({{ height_range[0] }}~{{ height_range[1] }}블록)
+              <input class="form-input" id="wall-height-input" type="number" min="{{ height_range[0] }}" max="{{ height_range[1] }}" value="4" required>
+            </label>
+            <label class="field-label">문 구간 생성 방식
+              <select class="form-select" id="door-style-select">
+                <option value="auto">자동 문 설치 (짝수 폭=중앙 양개문 · 홀수 폭=중앙 단문)</option>
+                <option value="single">항상 1칸 단문 설치 (구간 중앙에 1칸 문)</option>
+                <option value="double">항상 2칸 양개문 설치 (구간 중앙에 2칸 문)</option>
+                <option value="open">열린 통로 (문 블록 없이 빈 통로)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="materials-grid" id="materials">
+            <label class="field-label">건축 테마
+              <select class="form-select" id="theme">
+                {% for key, preset in presets.items() %}
+                <option value="{{ key }}">{{ preset.label }}</option>
+                {% endfor %}
+                <option value="custom" disabled>직접 조합</option>
+              </select>
+            </label>
+            <label class="field-label">지붕 형태
+              <select class="form-select" id="roof-type-select">
+                <option value="flat">평지붕</option>
+                <option value="gable" id="gable-option">박공지붕 (직사각형 전용)</option>
+                <option value="none">지붕 없음</option>
+              </select>
+            </label>
+            {% for part, label in material_parts.items() %}
+            <label class="field-label">{{ label }} 재료
+              <span class="swatch-select">
+                <span class="block-swatch" data-swatch="{{ part }}" aria-hidden="true"></span>
+                <select class="form-select" data-material="{{ part }}">
+                  {% for block in material_options[part] %}
+                  <option value="{{ block }}">{{ blocks[block][0] }}</option>
+                  {% endfor %}
+                </select>
+              </span>
+            </label>
+            {% endfor %}
+          </div>
+
+          <p class="status" id="scale-status" role="status"></p>
+
+          <div class="action-row between">
+            <button type="button" class="btn btn-secondary" id="back-editor-btn">&larr; 도면 다시 수정</button>
+            <button type="button" class="btn btn-primary btn-lg" id="to-preview-btn">&#127968; 축척 적용 &middot; 3D 미리보기 &rarr;</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ PANEL 3 : 3D PREVIEW & SCALED COORDINATES ═══════════════ -->
+  <section id="panel-3" class="step-panel">
+    <div class="chips-row">
+      <span class="info-chip" id="preview-size-chip"></span>
+      <span class="info-chip" id="preview-scale-chip"></span>
+      <span class="info-chip" id="preview-count-chip"></span>
+    </div>
+
+    <div class="preview-workspace">
+      <div class="card" style="margin-bottom: 0;">
+        <div class="card-header">
+          <h2 class="card-title">&#128506;&#65039; 축척 변환된 블록 평면도 &amp; 좌표</h2>
+        </div>
+
+        <div class="topview-box">
+          <img id="top" alt="변환된 블록 평면도">
+        </div>
+        <div class="canvas-legend" style="padding-bottom: 8px;">
+          <span class="legend-item">&#11014;&#65039; 위쪽 = 북쪽 (원점 0,0 = 북서쪽 모서리)</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#a06e3c"></span> 벽 블록</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#c83c28"></span> 문 / 열린 통로</span>
+        </div>
+
+        <div class="section-divider"></div>
+        <div class="sub-heading">변환된 벽 길이 및 문 블록 좌표</div>
+        <div style="max-height: 220px; overflow-y: auto;">
+          <table class="coord-table" id="scaled-coord-table">
+            <thead>
+              <tr><th>구분</th><th>격자</th><th>변환 크기/위치</th><th>블록 좌표</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom: 0;">
+        <div class="card-header" style="margin-bottom: 8px;">
+          <h2 class="card-title">&#129482; 3D 건축물 미리보기</h2>
+        </div>
+
+        <div id="preview-3d">
+          <div class="viewer-toolbar">
+            <span class="hint">드래그: 회전 &middot; 휠: 확대/축소</span>
+            <div style="display:flex; align-items:center; gap:12px;">
+              <label class="roof-toggle"><input id="show-roof" type="checkbox" checked> 지붕 보기</label>
+              <button type="button" class="btn btn-secondary btn-sm" id="reset-cam-btn">시점 초기화</button>
+            </div>
+          </div>
+          <div id="view3d"></div>
+        </div>
+
+        <div class="section-divider"></div>
+        <div class="sub-heading">&#128230; 필요 재료 수량</div>
+        <dl id="material-counts"></dl>
+      </div>
+    </div>
+
+    <p class="status" id="preview-status" role="status"></p>
+
+    <div class="action-row between">
+      <button type="button" class="btn btn-secondary" id="back-scale-btn">&larr; 기준 벽 &middot; 숫자 &middot; 재료 수정</button>
+      <button type="button" class="btn btn-primary btn-lg" id="generate">&#9935; .schem 파일 생성하기 &rarr;</button>
+    </div>
+  </section>
+
+  <!-- ═══════════════ PANEL 4 : DOWNLOAD & FOLDCRAFT TRANSFER ═══════════════ -->
+  <section id="panel-4" class="step-panel">
+    <div class="card">
+      <div class="complete-hero">
+        <div class="complete-icon" aria-hidden="true">&#127881;</div>
+        <h2 class="complete-title">완성! .schem 건축 설계도가 생성되었어요</h2>
+        <p class="complete-sub" id="complete-summary"></p>
+      </div>
+
+      <div class="delivery-grid">
+        <div class="card" style="background: var(--bg); margin-bottom: 0;">
+          <div class="card-title">&#128229; .schem 파일 다운로드</div>
+          <p class="card-sub">WorldEdit나 외부 서버에서 바로 불러올 수 있는 Sponge v2(Java 1.20.1) 설계도 파일입니다.</p>
+          <a class="btn btn-primary btn-block" id="download" download>&#128229; .schem 파일 내려받기</a>
+          <ol class="how-to-list">
+            <li>내려받은 파일을 <code>config/worldedit/schematics/</code> 폴더에 복사합니다.</li>
+            <li>게임 안에서 <code>//schem load 파일이름</code> 입력 (.schem 제외)</li>
+            <li><code>//paste</code> 로 월드에 배치합니다.</li>
+          </ol>
+        </div>
+
+        <div class="card" style="background: var(--bg); margin-bottom: 0;">
+          <div class="card-title" style="color: var(--gold);">&#9889; Minecraft 서버로 바로 보내기</div>
+          <p class="card-sub">FoldCraft 플러그인 서버에 접속해 일회용 코드 한 줄로 ㄴ자·복합 건물까지 자동 전개합니다.</p>
+          <button type="button" class="btn btn-gold btn-block" id="transfer">&#128640; 일회용 전송 코드 발급받기</button>
+
+          <div class="code-box" id="transfer-box" hidden>
+            <div class="code-command" id="transfer-command">/fold import ------------</div>
+            <button type="button" class="btn btn-primary btn-sm" id="copy-command-btn">&#128203; 명령어 복사하기</button>
+            <div class="code-meta" id="transfer-timer">10분 이내 1회 사용 가능</div>
+          </div>
+
+          <ol class="how-to-list">
+            <li>마인크래프트 서버에 접속합니다.</li>
+            <li>채팅창에 <code>/fold import 코드</code>를 입력합니다.</li>
+            <li>지급받은 건축 블록을 바닥에 설치하면 건물이 펼쳐집니다!</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="action-row between" style="margin-top: 22px;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary" id="back-preview-btn">&larr; 3D 미리보기로 돌아가기</button>
+          <button type="button" class="btn btn-secondary" id="edit-again-btn">&#9999;&#65039; 도면 격자 수정하기</button>
+        </div>
+        <button type="button" class="btn btn-secondary" id="new-plan-btn">&#128196; 새 도면 처음부터 그리기</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">설계도 맡겨도 &middot; 웹 격자 도면 편집기 &amp; PaddleOCR 축척 자동 건축</footer>
+<div class="toast-wrap" id="toast-wrap" aria-live="polite"></div>
+
+<script type="application/json" id="material-data">{{ {"blocks": blocks, "presets": presets}|tojson }}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+<script>
+const byId = id => document.getElementById(id);
+const { blocks: materialInfo, presets } = JSON.parse(byId('material-data').textContent);
+
+/* ═══════════════ CONSTANTS & EDITOR STATE ═══════════════ */
+const VIEW_PAD_CELLS = 2.4;    // Generous writing margin around all 4 sides of grid
+const VIEW_CELL_PX = 38;       // Roomy, easy-to-hit grid cells
+const EXPORT_MARGIN_CELLS = 2.4;
+const EXPORT_CELL_PX = 48;     // Deterministic offscreen PNG px per grid cell
+
+const S = {
+  step: 0,
+  busy: false,
+  cols: 16,
+  rows: 12,
+  tool: 'box',                 // 'box' (default!) | 'line' | 'door' | 'pen' | 'erase'
+  boxSubMode: 'merge',         // 'merge' (union L-shape) | 'room' (keep inner walls) | 'carve' (subtract)
+  penWidth: 5.2,
+  edges: new Map(),            // key "H:x:z" or "V:x:z" -> 'wall' | 'door'
+  voidCells: new Set(),        // explicitly carved-out empty cells "cx,cz" (no floor, no roof!)
+  erasedEdges: new Set(),      // keys erased from walls -> highlighted as door candidates if collinear
+  strokes: [],                 // Handwriting layer: Array<{pts: Array<[gx, gz]>, width: number}>
+  undoStack: [],
+  redoStack: [],
+  topology: null,
+  ocrItems: [],
+  detectorSource: '',
+  selectedWallId: '',
+  previewedPlan: null,
+};
+
+let activeGesture = null;
+let hoverVertex = null;
+let hoverEdge = null;
+let hoverCell = null;
+let hoverNearWall = null;
+let transferCountdown = null;
+
+/* ═══════════════ TOAST & STATUS HELPERS ═══════════════ */
+function toast(text, kind = 'ok') {
+  const el = document.createElement('div');
+  el.className = `toast ${kind}`;
+  el.textContent = text;
+  byId('toast-wrap').appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = '0';
+    el.style.transition = 'opacity .25s';
+    setTimeout(() => el.remove(), 260);
+  }, 3000);
+}
+
+function message(id, text = '', error = false, busy = false) {
+  const el = byId(id);
+  if (!el) return;
+  el.textContent = text;
+  el.classList.toggle('err', error);
+  el.classList.toggle('busy', busy);
+}
+
+async function post(url, data, isJson = true) {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: isJson ? { 'Content-Type': 'application/json' } : {},
+    body: isJson ? JSON.stringify(data) : data,
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result) throw new Error(result?.error || '요청을 처리할 수 없습니다.');
+  return result;
+}
+
+/* ═══════════════ STEPPER NAVIGATION ═══════════════ */
+function updateStepper() {
+  const hasClosed = Boolean(S.topology?.closed);
+  const hasPreview = Boolean(S.previewedPlan);
+  const hasSchem = Boolean(byId('download').getAttribute('href'));
+  document.querySelectorAll('.step-item').forEach(item => {
+    const s = Number(item.dataset.step);
+    const done = S.step > 0 && s < S.step;
+    const active = s === S.step;
+    item.classList.toggle('done', done);
+    item.classList.toggle('active', active);
+    item.querySelector('.step-circle').textContent = done ? '✓' : String(s);
+    const reachable =
+      s === 1 ||
+      (s === 2 && hasClosed) ||
+      (s === 3 && hasPreview) ||
+      (s === 4 && hasSchem);
+    item.classList.toggle('reachable', reachable && !S.busy);
+  });
+  document.querySelectorAll('.step-line').forEach(line => {
+    line.classList.toggle('done', S.step > 0 && Number(line.dataset.line) < S.step);
+  });
+}
+
+function goStep(step) {
+  S.step = step;
+  document.querySelectorAll('.step-panel').forEach(p => {
+    p.classList.toggle('active', p.id === `panel-${step}`);
+  });
+  byId('main-container').classList.toggle('wide', step >= 1 && step <= 3);
+  updateStepper();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (step === 1) drawEditorCanvas();
+  if (step === 2) drawScaleCanvas();
+  if (step === 3) resize3d();
+}
+
+document.querySelectorAll('.step-item').forEach(item => {
+  item.addEventListener('click', () => {
+    if (S.busy || !item.classList.contains('reachable')) return;
+    goStep(Number(item.dataset.step));
+  });
+});
+
+byId('home-btn').addEventListener('click', () => { if (!S.busy) goStep(0); });
+byId('start-blank-btn').addEventListener('click', () => goStep(1));
+byId('back-editor-btn').addEventListener('click', () => goStep(1));
+byId('back-scale-btn').addEventListener('click', () => goStep(2));
+byId('back-preview-btn').addEventListener('click', () => goStep(3));
+byId('edit-again-btn').addEventListener('click', () => goStep(1));
+byId('new-plan-btn').addEventListener('click', () => {
+  pushUndoSnapshot();
+  S.edges.clear();
+  S.voidCells.clear();
+  S.erasedEdges.clear();
+  S.strokes = [];
+  invalidateDownstream();
+  recomputeTopology();
+  setTool('box');
+  goStep(1);
+});
+
+/* ═══════════════ UNDO / REDO SNAPSHOTS ═══════════════ */
+function cloneState() {
+  return {
+    cols: S.cols,
+    rows: S.rows,
+    edges: new Map(S.edges),
+    voidCells: new Set(S.voidCells),
+    erasedEdges: new Set(S.erasedEdges),
+    strokes: S.strokes.map(st => ({ width: st.width, pts: st.pts.map(([x, z]) => [x, z]) })),
+  };
+}
+
+function restoreSnapshot(snap) {
+  S.cols = snap.cols;
+  S.rows = snap.rows;
+  byId('grid-size-select').value = `${S.cols}x${S.rows}`;
+  resizeEditorCanvas();
+  S.edges = new Map(snap.edges);
+  S.voidCells = new Set(snap.voidCells || []);
+  S.erasedEdges = new Set(snap.erasedEdges);
+  S.strokes = snap.strokes.map(st => ({ width: st.width, pts: st.pts.map(([x, z]) => [x, z]) }));
+  invalidateDownstream();
+  recomputeTopology();
+  updateUndoButtons();
+}
+
+function pushUndoSnapshot() {
+  S.undoStack.push(cloneState());
+  if (S.undoStack.length > 60) S.undoStack.shift();
+  S.redoStack = [];
+  updateUndoButtons();
+}
+
+function updateUndoButtons() {
+  byId('undo-btn').disabled = S.undoStack.length === 0;
+  byId('redo-btn').disabled = S.redoStack.length === 0;
+}
+
+byId('undo-btn').addEventListener('click', () => {
+  if (!S.undoStack.length || S.busy) return;
+  S.redoStack.push(cloneState());
+  restoreSnapshot(S.undoStack.pop());
+});
+
+byId('redo-btn').addEventListener('click', () => {
+  if (!S.redoStack.length || S.busy) return;
+  S.undoStack.push(cloneState());
+  restoreSnapshot(S.redoStack.pop());
+});
+
+window.addEventListener('keydown', e => {
+  if (S.step !== 1 || S.busy || ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+    e.preventDefault();
+    byId(e.shiftKey ? 'redo-btn' : 'undo-btn').click();
+  } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') {
+    e.preventDefault();
+    byId('redo-btn').click();
+  } else if (!e.metaKey && !e.ctrlKey && ['1', '2', '3', '4', '5'].includes(e.key)) {
+    const tools = ['box', 'line', 'door', 'pen', 'erase'];
+    setTool(tools[Number(e.key) - 1]);
+  }
+});
+
+function invalidateDownstream() {
+  S.previewedPlan = null;
+  byId('download').removeAttribute('href');
+  clearInterval(transferCountdown);
+  byId('transfer-box').hidden = true;
+  updateStepper();
+}
+
+/* ═══════════════ TOOLS, SUB-MODES & GRID SIZE ═══════════════ */
+const TOOL_HINTS = {
+  box: {
+    merge: '사각형을 드래그해 방을 만드세요. 기존 방에 붙여 드래그하면 ㄴ자·ㄷ자로 합쳐집니다! (우클릭 드래그 = 공간 깎기)',
+    room: '사각형을 드래그하면 맞닿은 벽을 내부 방 벽으로 유지한 채 새 방이 추가됩니다.',
+    carve: '사각형을 드래그한 영역만큼 실내 공간을 오목하게 파냅니다.',
+  },
+  line: '초록 스냅 점을 보고 드래그해 내부 칸막이나 직선 벽을 그으세요. (우클릭 = 즉시 벽 지우기)',
+  door: '벽 위를 클릭 한 번 하면 1칸 문이 설치/해제됩니다! 드래그하면 넓은 문을 만들 수 있어요.',
+  pen: '벽에 적힌 칸 수(예: 5칸)를 확인하고 그 벽 바로 옆 여백에 실제 블록 숫자(예: 20)를 적어주세요.',
+  erase: '지우고 싶은 벽, 문, 손글씨 위를 클릭·드래그하세요. 벽 중간을 지우면 노란 점선 [문 후보]가 생깁니다.',
+};
+
+function updateSubToolbar() {
+  byId('sub-box-opts').hidden = S.tool !== 'box';
+  byId('sub-pen-opts').hidden = S.tool !== 'pen';
+  byId('tool-hint').textContent = S.tool === 'box' ? TOOL_HINTS.box[S.boxSubMode] : TOOL_HINTS[S.tool];
+}
+
+function setTool(tool) {
+  S.tool = tool;
+  document.querySelectorAll('.tool-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tool === tool);
+  });
+  updateSubToolbar();
+  drawEditorCanvas();
+}
+
+document.querySelectorAll('.tool-btn').forEach(btn => {
+  btn.addEventListener('click', () => setTool(btn.dataset.tool));
+});
+
+document.querySelectorAll('.sub-pill').forEach(pill => {
+  pill.addEventListener('click', () => {
+    S.boxSubMode = pill.dataset.sub;
+    document.querySelectorAll('.sub-pill').forEach(p => p.classList.toggle('active', p.dataset.sub === S.boxSubMode));
+    updateSubToolbar();
+  });
+});
+
+document.querySelectorAll('.pen-width-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    S.penWidth = Number(btn.dataset.pw);
+    document.querySelectorAll('.pen-width-btn').forEach(b => b.classList.toggle('active', b === btn));
+  });
+});
+
+byId('grid-size-select').addEventListener('change', e => {
+  const [c, r] = e.target.value.split('x').map(Number);
+  pushUndoSnapshot();
+  S.cols = c;
+  S.rows = r;
+  for (const key of Array.from(S.edges.keys())) {
+    const [o, gx, gz] = parseEdgeKey(key);
+    if (gx < 0 || gz < 0 || (o === 'H' ? (gx >= c || gz > r) : (gx > c || gz >= r))) {
+      S.edges.delete(key);
+    }
+  }
+  for (const vk of Array.from(S.voidCells)) {
+    const [vx, vz] = vk.split(',').map(Number);
+    if (vx < 0 || vz < 0 || vx >= c || vz >= r) S.voidCells.delete(vk);
+  }
+  resizeEditorCanvas();
+  invalidateDownstream();
+  recomputeTopology();
+});
+
+byId('undo-ink-btn').addEventListener('click', () => {
+  if (!S.strokes.length) return;
+  pushUndoSnapshot();
+  S.strokes.pop();
+  drawEditorCanvas();
+});
+
+byId('clear-ink-btn').addEventListener('click', () => {
+  if (!S.strokes.length) return;
+  pushUndoSnapshot();
+  S.strokes = [];
+  drawEditorCanvas();
+  toast('손글씨만 깔끔하게 지웠어요.');
+});
+
+byId('clear-all-btn').addEventListener('click', () => {
+  if (!S.edges.size && !S.strokes.length) return;
+  pushUndoSnapshot();
+  S.edges.clear();
+  S.voidCells.clear();
+  S.erasedEdges.clear();
+  S.strokes = [];
+  invalidateDownstream();
+  recomputeTopology();
+  toast('격자를 초기화했어요.');
+});
+
+/* ═══════════════ ROOM BOX MERGE / ADD / CARVE ENGINE ═══════════════ */
+function edgeKey(orient, gx, gz) { return `${orient}:${gx}:${gz}`; }
+function parseEdgeKey(key) {
+  const [o, x, z] = key.split(':');
+  return [o, Number(x), Number(z)];
+}
+
+function applyRoomBox(x1, z1, x2, z2, mode) {
+  const c1 = Math.max(0, Math.min(x1, x2)), c2 = Math.min(S.cols, Math.max(x1, x2));
+  const r1 = Math.max(0, Math.min(z1, z2)), r2 = Math.min(S.rows, Math.max(z1, z2));
+  if (c2 <= c1 || r2 <= r1) return false;
+
+  pushUndoSnapshot();
+
+  if (mode === 'room') {
+    for (let cx = c1; cx < c2; cx++) {
+      for (let cz = r1; cz < r2; cz++) S.voidCells.delete(`${cx},${cz}`);
+    }
+    for (let x = c1; x < c2; x++) {
+      for (const z of [r1, r2]) {
+        const k = edgeKey('H', x, z);
+        if (S.edges.get(k) !== 'door') S.edges.set(k, 'wall');
+        S.erasedEdges.delete(k);
+      }
+    }
+    for (let z = r1; z < r2; z++) {
+      for (const x of [c1, c2]) {
+        const k = edgeKey('V', x, z);
+        if (S.edges.get(k) !== 'door') S.edges.set(k, 'wall');
+        S.erasedEdges.delete(k);
+      }
+    }
+  } else {
+    const prevInside = new Set(S.topology?.insideSet || []);
+    const prevRoles = S.topology?.edgeRoles || new Map();
+
+    if (mode === 'carve' && prevInside.size === 0) {
+      // If only unclosed wall lines exist, erase edges inside the carved rectangle
+      for (const key of Array.from(S.edges.keys())) {
+        const [o, gx, gz] = parseEdgeKey(key);
+        const insideBox = o === 'H'
+          ? (gx >= c1 && gx < c2 && gz >= r1 && gz <= r2)
+          : (gx >= c1 && gx <= c2 && gz >= r1 && gz < r2);
+        if (insideBox) S.edges.delete(key);
+      }
+      invalidateDownstream();
+      recomputeTopology();
+      return true;
+    }
+
+    const preservedInner = new Map();
+    for (const [k, kind] of S.edges.entries()) {
+      const role = prevRoles.get(k) || '';
+      if (role.startsWith('inner:')) preservedInner.set(k, kind);
+    }
+
+    const nextCells = new Set(prevInside);
+    for (let cx = c1; cx < c2; cx++) {
+      for (let cz = r1; cz < r2; cz++) {
+        const cellKey = `${cx},${cz}`;
+        if (mode === 'merge') {
+          nextCells.add(cellKey);
+          S.voidCells.delete(cellKey);
+        } else {
+          if (nextCells.has(cellKey)) S.voidCells.add(cellKey);
+          nextCells.delete(cellKey);
+        }
+      }
+    }
+
+    const prevDoors = new Set(
+      Array.from(S.edges.entries()).filter(([, v]) => v === 'door').map(([k]) => k)
+    );
+
+    S.edges.clear();
+    S.erasedEdges.clear();
+    if (nextCells.size === 0) {
+      S.voidCells.clear();
+    } else {
+      for (let cx = 0; cx < S.cols; cx++) {
+        for (let cz = 0; cz <= S.rows; cz++) {
+          const nIn = nextCells.has(`${cx},${cz - 1}`);
+          const sIn = nextCells.has(`${cx},${cz}`);
+          const k = edgeKey('H', cx, cz);
+          if (nIn !== sIn) {
+            S.edges.set(k, prevDoors.has(k) ? 'door' : 'wall');
+          } else if (nIn && sIn && preservedInner.has(k)) {
+            S.edges.set(k, preservedInner.get(k));
+          }
+        }
+      }
+      for (let cx = 0; cx <= S.cols; cx++) {
+        for (let cz = 0; cz < S.rows; cz++) {
+          const wIn = nextCells.has(`${cx - 1},${cz}`);
+          const eIn = nextCells.has(`${cx},${cz}`);
+          const k = edgeKey('V', cx, cz);
+          if (wIn !== eIn) {
+            S.edges.set(k, prevDoors.has(k) ? 'door' : 'wall');
+          } else if (wIn && eIn && preservedInner.has(k)) {
+            S.edges.set(k, preservedInner.get(k));
+          }
+        }
+      }
+    }
+  }
+
+  invalidateDownstream();
+  recomputeTopology();
+  return true;
+}
+
+/* ═══════════════ TOPOLOGY: CLOSED CHECK, WALLS, DOORS & CANDIDATES ═══════════════ */
+function detectCandidateGaps() {
+  const candidates = [];
+  for (let gz = 0; gz <= S.rows; gz++) {
+    let gx = 0;
+    while (gx < S.cols) {
+      if (!S.edges.has(edgeKey('H', gx, gz))) {
+        const start = gx;
+        while (gx < S.cols && !S.edges.has(edgeKey('H', gx, gz))) gx++;
+        const span = gx - start;
+        const leftWall = start > 0 && S.edges.get(edgeKey('H', start - 1, gz)) === 'wall';
+        const rightWall = gx < S.cols && S.edges.get(edgeKey('H', gx, gz)) === 'wall';
+        const hasErased = Array.from({ length: span }, (_, i) => S.erasedEdges.has(edgeKey('H', start + i, gz))).some(Boolean);
+        if (span >= 1 && span <= 3 && ((leftWall && rightWall) || (hasErased && (leftWall || rightWall)))) {
+          candidates.push({ orient: 'H', x1: start, z1: gz, x2: gx, z2: gz, span });
+        }
+      } else gx++;
+    }
+  }
+  for (let gx = 0; gx <= S.cols; gx++) {
+    let gz = 0;
+    while (gz < S.rows) {
+      if (!S.edges.has(edgeKey('V', gx, gz))) {
+        const start = gz;
+        while (gz < S.rows && !S.edges.has(edgeKey('V', gx, gz))) gz++;
+        const span = gz - start;
+        const topWall = start > 0 && S.edges.get(edgeKey('V', gx, start - 1)) === 'wall';
+        const botWall = gz < S.rows && S.edges.get(edgeKey('V', gx, gz)) === 'wall';
+        const hasErased = Array.from({ length: span }, (_, i) => S.erasedEdges.has(edgeKey('V', gx, start + i))).some(Boolean);
+        if (span >= 1 && span <= 3 && ((topWall && botWall) || (hasErased && (topWall || botWall)))) {
+          candidates.push({ orient: 'V', x1: gx, z1: start, x2: gx, z2: gz, span });
+        }
+      } else gz++;
+    }
+  }
+  return candidates;
+}
+
+function recomputeTopology() {
+  const candidates = detectCandidateGaps();
+  if (S.edges.size === 0) {
+    S.topology = { closed: false, error: '방 드래그 도구로 사각형을 쓱 드래그해 시작해보세요!', insideCells: [], insideSet: new Set(), walls: [], doors: [], candidates, isRectangle: false };
+    renderInspector();
+    drawEditorCanvas();
+    return;
+  }
+
+  const outside = new Set(['-1,-1']);
+  const queue = [[-1, -1]];
+  for (const vk of S.voidCells) {
+    const [vx, vz] = vk.split(',').map(Number);
+    if (vx >= 0 && vx < S.cols && vz >= 0 && vz < S.rows && !outside.has(vk)) {
+      outside.add(vk);
+      queue.push([vx, vz]);
+    }
+  }
+  while (queue.length) {
+    const [cx, cz] = queue.shift();
+    if (cx - 1 >= -1 && !S.edges.has(edgeKey('V', cx, cz)) && !outside.has(`${cx - 1},${cz}`)) {
+      outside.add(`${cx - 1},${cz}`); queue.push([cx - 1, cz]);
+    }
+    if (cx + 1 <= S.cols && !S.edges.has(edgeKey('V', cx + 1, cz)) && !outside.has(`${cx + 1},${cz}`)) {
+      outside.add(`${cx + 1},${cz}`); queue.push([cx + 1, cz]);
+    }
+    if (cz - 1 >= -1 && !S.edges.has(edgeKey('H', cx, cz)) && !outside.has(`${cx},${cz - 1}`)) {
+      outside.add(`${cx},${cz - 1}`); queue.push([cx, cz - 1]);
+    }
+    if (cz + 1 <= S.rows && !S.edges.has(edgeKey('H', cx, cz + 1)) && !outside.has(`${cx},${cz + 1}`)) {
+      outside.add(`${cx},${cz + 1}`); queue.push([cx, cz + 1]);
+    }
+  }
+
+  const insideCells = [];
+  const insideSet = new Set();
+  for (let cx = 0; cx < S.cols; cx++) {
+    for (let cz = 0; cz < S.rows; cz++) {
+      if (!outside.has(`${cx},${cz}`)) {
+        insideCells.push([cx, cz]);
+        insideSet.add(`${cx},${cz}`);
+      }
+    }
+  }
+
+  const edgeRoles = new Map();
+  let danglingCount = 0;
+  for (const key of S.edges.keys()) {
+    const [o, gx, gz] = parseEdgeKey(key);
+    if (o === 'H') {
+      const nIn = insideSet.has(`${gx},${gz - 1}`);
+      const sIn = insideSet.has(`${gx},${gz}`);
+      if (!nIn && !sIn) { danglingCount++; edgeRoles.set(key, 'dangling:north'); }
+      else if (nIn && sIn) edgeRoles.set(key, 'inner:south');
+      else edgeRoles.set(key, sIn ? 'outer:north' : 'outer:south');
+    } else {
+      const wIn = insideSet.has(`${gx - 1},${gz}`);
+      const eIn = insideSet.has(`${gx},${gz}`);
+      if (!wIn && !eIn) { danglingCount++; edgeRoles.set(key, 'dangling:west'); }
+      else if (wIn && eIn) edgeRoles.set(key, 'inner:east');
+      else edgeRoles.set(key, eIn ? 'outer:west' : 'outer:east');
+    }
+  }
+
+  const walls = [];
+  let wIdx = 1;
+  for (let gz = 0; gz <= S.rows; gz++) {
+    let gx = 0;
+    while (gx < S.cols) {
+      const k = edgeKey('H', gx, gz);
+      if (!S.edges.has(k)) { gx++; continue; }
+      const role = edgeRoles.get(k);
+      const start = gx;
+      gx++;
+      while (gx < S.cols && S.edges.has(edgeKey('H', gx, gz)) && edgeRoles.get(edgeKey('H', gx, gz)) === role) gx++;
+      const [kind] = role.split(':');
+      walls.push({ id: `W${wIdx++}`, orient: 'H', kind: kind === 'inner' ? 'inner' : 'outer', role, x1: start, z1: gz, x2: gx, z2: gz, grid_length: gx - start });
+    }
+  }
+  for (let gx = 0; gx <= S.cols; gx++) {
+    let gz = 0;
+    while (gz < S.rows) {
+      const k = edgeKey('V', gx, gz);
+      if (!S.edges.has(k)) { gz++; continue; }
+      const role = edgeRoles.get(k);
+      const start = gz;
+      gz++;
+      while (gz < S.rows && S.edges.has(edgeKey('V', gx, gz)) && edgeRoles.get(edgeKey('V', gx, gz)) === role) gz++;
+      const [kind] = role.split(':');
+      walls.push({ id: `W${wIdx++}`, orient: 'V', kind: kind === 'inner' ? 'inner' : 'outer', role, x1: gx, z1: start, x2: gx, z2: gz, grid_length: gz - start });
+    }
+  }
+
+  const doors = [];
+  let dIdx = 1;
+  for (const w of walls) {
+    if (w.orient === 'H') {
+      for (let gx = w.x1; gx < w.x2; gx++) {
+        if (S.edges.get(edgeKey('H', gx, w.z1)) === 'door') {
+          doors.push({ id: `D${dIdx++}`, wall_id: w.id, wall_kind: w.kind, orient: 'H', x1: gx, z1: w.z1, x2: gx + 1, z2: w.z1, offset: gx - w.x1, span: 1 });
+        }
+      }
+    } else {
+      for (let gz = w.z1; gz < w.z2; gz++) {
+        if (S.edges.get(edgeKey('V', w.x1, gz)) === 'door') {
+          doors.push({ id: `D${dIdx++}`, wall_id: w.id, wall_kind: w.kind, orient: 'V', x1: w.x1, z1: gz, x2: w.x1, z2: gz + 1, offset: gz - w.z1, span: 1 });
+        }
+      }
+    }
+  }
+
+  const hasSolidWall = Array.from(S.edges.values()).includes('wall');
+  const closed = insideCells.length > 0 && danglingCount === 0 && hasSolidWall;
+  let error = '';
+  if (!hasSolidWall) error = '문만 있고 벽이 없습니다. 방이나 외벽을 그려주세요.';
+  else if (insideCells.length === 0) {
+    error = candidates.length
+      ? '외벽에 미확정 틈(문 후보)이 있어 열려 있습니다. 노란 점선을 클릭해 문으로 확정하거나 이어주세요.'
+      : '외곽 벽이 닫혀 있지 않습니다. 방 드래그 도구를 쓰면 자동으로 닫힌 방이 만들어져요!';
+  } else if (danglingCount > 0) {
+    error = '방 바깥에 튀어나온 열린 선분(빨간색)이 있습니다. 우클릭으로 지우거나 닫아주세요.';
+  }
+
+  let isRectangle = false;
+  if (insideCells.length > 0) {
+    const xs = insideCells.map(c => c[0]), zs = insideCells.map(c => c[1]);
+    const gw = Math.max(...xs) - Math.min(...xs) + 1;
+    const gd = Math.max(...zs) - Math.min(...zs) + 1;
+    isRectangle = insideCells.length === gw * gd;
+  }
+
+  S.topology = { closed, error, insideCells, insideSet, edgeRoles, walls, doors, candidates, isRectangle };
+  renderInspector();
+  drawEditorCanvas();
+  updateStepper();
+}
+
+function confirmCandidateGap(cand) {
+  pushUndoSnapshot();
+  if (cand.orient === 'H') {
+    for (let x = cand.x1; x < cand.x2; x++) S.edges.set(edgeKey('H', x, cand.z1), 'door');
+  } else {
+    for (let z = cand.z1; z < cand.z2; z++) S.edges.set(edgeKey('V', cand.x1, z), 'door');
+  }
+  invalidateDownstream();
+  recomputeTopology();
+  toast('문 후보를 실제 문 구간으로 확정했어요!');
+}
+
+function renderInspector() {
+  const T = S.topology;
+  const banner = byId('closure-banner');
+  if (T.closed) {
+    const outerCnt = T.walls.filter(w => w.kind === 'outer').length;
+    const innerCnt = T.walls.filter(w => w.kind === 'inner').length;
+    const inkNote = S.strokes.length ? ` · 손글씨 ${S.strokes.length}획` : ' · 이제 치수 손글씨를 적어보세요!';
+    banner.className = 'closure-banner ok';
+    banner.textContent = `✓ 외곽 닫힘 (${T.isRectangle ? '직사각형' : 'ㄴ자/복합형'} ${T.insideCells.length}칸) · 외벽 ${outerCnt} · 내부벽 ${innerCnt} · 문 ${T.doors.length}${inkNote}`;
+  } else {
+    banner.className = 'closure-banner warn';
+    banner.textContent = `⚠ ${T.error}`;
+  }
+
+  const candBox = byId('candidate-box');
+  candBox.hidden = T.candidates.length === 0;
+  byId('candidate-count').textContent = `${T.candidates.length}개`;
+  byId('candidate-list').replaceChildren(...T.candidates.map(c => {
+    const li = document.createElement('li');
+    li.className = 'seg-item';
+    li.innerHTML = `<span><span class="seg-badge cand">문 후보</span> (${c.x1},${c.z1})&rarr;(${c.x2},${c.z2}) &middot; ${c.span}칸</span>`;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn btn-secondary btn-sm';
+    btn.style.padding = '3px 8px';
+    btn.textContent = '문 확정';
+    btn.addEventListener('click', () => confirmCandidateGap(c));
+    li.appendChild(btn);
+    return li;
+  }));
+
+  byId('wall-count').textContent = `${T.walls.length}개`;
+  byId('wall-list').replaceChildren(...(T.walls.length ? T.walls.map(w => {
+    const li = document.createElement('li');
+    li.className = 'seg-item';
+    const kindLabel = w.kind === 'inner' ? '내부 벽' : '외벽';
+    li.innerHTML = `<span><span class="seg-badge ${w.kind}">${w.id} · ${kindLabel}</span> (${w.x1},${w.z1})&rarr;(${w.x2},${w.z2})</span><strong style="font-family:var(--mono)">${w.grid_length}칸</strong>`;
+    return li;
+  }) : [Object.assign(document.createElement('li'), { className: 'hint', textContent: '아직 그린 벽이 없습니다.' })]));
+
+  byId('door-count').textContent = `${T.doors.length}개`;
+  byId('door-list').replaceChildren(...(T.doors.length ? T.doors.map(d => {
+    const li = document.createElement('li');
+    li.className = 'seg-item';
+    li.innerHTML = `<span><span class="seg-badge door">${d.id}</span> ${d.wall_id} +${d.offset}칸</span><strong style="font-family:var(--mono)">폭 ${d.span}칸</strong>`;
+    return li;
+  }) : [Object.assign(document.createElement('li'), { className: 'hint', textContent: '문 찍기 도구로 벽을 클릭해보세요.' })]));
+}
+
+/* ═══════════════ SMOOTH BEZIER HANDWRITING RENDERER ═══════════════ */
+function drawSmoothStroke(ctx, pts, coordFn) {
+  if (!pts || pts.length === 0) return;
+  if (pts.length === 1) {
+    const [x, y] = coordFn(pts[0][0], pts[0][1]);
+    ctx.beginPath();
+    ctx.arc(x, y, ctx.lineWidth / 2, 0, Math.PI * 2);
+    ctx.fillStyle = ctx.strokeStyle;
+    ctx.fill();
+    return;
+  }
+  ctx.beginPath();
+  const [x0, y0] = coordFn(pts[0][0], pts[0][1]);
+  ctx.moveTo(x0, y0);
+  for (let i = 1; i < pts.length - 1; i++) {
+    const [cx, cy] = coordFn(pts[i][0], pts[i][1]);
+    const [nx, ny] = coordFn(pts[i + 1][0], pts[i + 1][1]);
+    ctx.quadraticCurveTo(cx, cy, (cx + nx) / 2, (cy + ny) / 2);
+  }
+  const [xl, yl] = coordFn(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+  ctx.lineTo(xl, yl);
+  ctx.stroke();
+}
+
+/* ═══════════════ STEP 1 : INTERACTIVE CANVAS DRAWING ═══════════════ */
+const editorCanvas = byId('editor-canvas');
+const eCtx = editorCanvas.getContext('2d');
+editorCanvas.addEventListener('contextmenu', e => e.preventDefault());
+
+function resizeEditorCanvas() {
+  const logicalW = (S.cols + VIEW_PAD_CELLS * 2) * VIEW_CELL_PX;
+  const logicalH = (S.rows + VIEW_PAD_CELLS * 2) * VIEW_CELL_PX;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  editorCanvas.width = logicalW * dpr;
+  editorCanvas.height = logicalH * dpr;
+  editorCanvas.style.width = `${logicalW}px`;
+  eCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function toCanvasXY(gx, gz) {
+  return [(gx + VIEW_PAD_CELLS) * VIEW_CELL_PX, (gz + VIEW_PAD_CELLS) * VIEW_CELL_PX];
+}
+
+function fromCanvasEvent(event) {
+  const rect = editorCanvas.getBoundingClientRect();
+  const logicalW = (S.cols + VIEW_PAD_CELLS * 2) * VIEW_CELL_PX;
+  const logicalH = (S.rows + VIEW_PAD_CELLS * 2) * VIEW_CELL_PX;
+  const cx = (event.clientX - rect.left) * (logicalW / rect.width);
+  const cz = (event.clientY - rect.top) * (logicalH / rect.height);
+  return [cx / VIEW_CELL_PX - VIEW_PAD_CELLS, cz / VIEW_CELL_PX - VIEW_PAD_CELLS];
+}
+
+function nearestGridVertex(gx, gz) {
+  return [
+    Math.max(0, Math.min(S.cols, Math.round(gx))),
+    Math.max(0, Math.min(S.rows, Math.round(gz))),
+  ];
+}
+
+function clampedCell(gx, gz) {
+  return [
+    Math.max(0, Math.min(S.cols - 1, Math.floor(gx))),
+    Math.max(0, Math.min(S.rows - 1, Math.floor(gz))),
+  ];
+}
+
+function nearestUnitEdge(gx, gz, maxDist = 0.46) {
+  let best = null, bestDist = maxDist;
+  const rz = Math.round(gz);
+  const fx = Math.floor(gx);
+  if (rz >= 0 && rz <= S.rows && fx >= 0 && fx < S.cols) {
+    const d = Math.abs(gz - rz);
+    if (d < bestDist) { bestDist = d; best = { orient: 'H', gx: fx, gz: rz }; }
+  }
+  const rx = Math.round(gx);
+  const fz = Math.floor(gz);
+  if (rx >= 0 && rx <= S.cols && fz >= 0 && fz < S.rows) {
+    const d = Math.abs(gx - rx);
+    if (d < bestDist) { bestDist = d; best = { orient: 'V', gx: rx, gz: fz }; }
+  }
+  return best;
+}
+
+function drawEditorCanvas() {
+  const logicalW = (S.cols + VIEW_PAD_CELLS * 2) * VIEW_CELL_PX;
+  const logicalH = (S.rows + VIEW_PAD_CELLS * 2) * VIEW_CELL_PX;
+  eCtx.clearRect(0, 0, logicalW, logicalH);
+
+  // Outer handwriting margin vs inner grid area
+  eCtx.fillStyle = '#121518';
+  eCtx.fillRect(0, 0, logicalW, logicalH);
+
+  const [gx0, gz0] = toCanvasXY(0, 0);
+  const gridPxW = S.cols * VIEW_CELL_PX;
+  const gridPxH = S.rows * VIEW_CELL_PX;
+  eCtx.fillStyle = '#1a2026';
+  eCtx.fillRect(gx0, gz0, gridPxW, gridPxH);
+
+  // Margin watermark hint when in pen mode
+  if (S.tool === 'pen') {
+    eCtx.fillStyle = 'rgba(245, 166, 35, 0.06)';
+    eCtx.fillRect(0, 0, logicalW, gz0);
+    eCtx.fillRect(0, gz0 + gridPxH, logicalW, logicalH - gz0 - gridPxH);
+    eCtx.fillRect(0, gz0, gx0, gridPxH);
+    eCtx.fillRect(gx0 + gridPxW, gz0, logicalW - gx0 - gridPxW, gridPxH);
+  }
+
+  // Fill enclosed indoor cells
+  if (S.topology?.insideCells?.length) {
+    eCtx.fillStyle = 'rgba(76, 154, 42, 0.14)';
+    for (const [cx, cz] of S.topology.insideCells) {
+      const [px, pz] = toCanvasXY(cx, cz);
+      eCtx.fillRect(px, pz, VIEW_CELL_PX, VIEW_CELL_PX);
+    }
+  }
+
+  // Hover cell highlight in 'box' mode
+  if (!activeGesture && S.tool === 'box' && hoverCell) {
+    const [px, pz] = toCanvasXY(hoverCell[0], hoverCell[1]);
+    eCtx.fillStyle = S.boxSubMode === 'carve' ? 'rgba(214,69,53,0.22)' : 'rgba(92,184,50,0.2)';
+    eCtx.fillRect(px, pz, VIEW_CELL_PX, VIEW_CELL_PX);
+  }
+
+  // Grid lines & subtle intersection dots
+  for (let x = 0; x <= S.cols; x++) {
+    const [px] = toCanvasXY(x, 0);
+    eCtx.strokeStyle = x % 5 === 0 ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.06)';
+    eCtx.lineWidth = 1;
+    eCtx.beginPath(); eCtx.moveTo(px, gz0); eCtx.lineTo(px, gz0 + gridPxH); eCtx.stroke();
+  }
+  for (let z = 0; z <= S.rows; z++) {
+    const [, pz] = toCanvasXY(0, z);
+    eCtx.strokeStyle = z % 5 === 0 ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.06)';
+    eCtx.lineWidth = 1;
+    eCtx.beginPath(); eCtx.moveTo(gx0, pz); eCtx.lineTo(gx0 + gridPxW, pz); eCtx.stroke();
+  }
+
+  // Candidate door gaps (yellow dashed)
+  if (S.topology?.candidates?.length) {
+    eCtx.save();
+    eCtx.setLineDash([6, 5]);
+    eCtx.strokeStyle = '#f5a623';
+    eCtx.lineWidth = 4.5;
+    for (const c of S.topology.candidates) {
+      const [x1, y1] = toCanvasXY(c.x1, c.z1);
+      const [x2, y2] = toCanvasXY(c.x2, c.z2);
+      eCtx.beginPath(); eCtx.moveTo(x1, y1); eCtx.lineTo(x2, y2); eCtx.stroke();
+    }
+    eCtx.restore();
+  }
+
+  // Highlight nearest wall in 'pen' mode so user sees which wall their number will attach to!
+  if (S.tool === 'pen' && hoverNearWall) {
+    const [wx1, wy1] = toCanvasXY(hoverNearWall.x1, hoverNearWall.z1);
+    const [wx2, wy2] = toCanvasXY(hoverNearWall.x2, hoverNearWall.z2);
+    eCtx.strokeStyle = 'rgba(245, 166, 35, 0.35)';
+    eCtx.lineWidth = 14;
+    eCtx.lineCap = 'round';
+    eCtx.beginPath(); eCtx.moveTo(wx1, wy1); eCtx.lineTo(wx2, wy2); eCtx.stroke();
+  }
+
+  // Drawn walls & confirmed doors
+  for (const [key, kind] of S.edges.entries()) {
+    const [o, gx, gz] = parseEdgeKey(key);
+    const [x1, y1] = toCanvasXY(gx, gz);
+    const [x2, y2] = toCanvasXY(o === 'H' ? gx + 1 : gx, o === 'V' ? gz + 1 : gz);
+    const role = S.topology?.edgeRoles?.get(key) || 'outer:north';
+    if (kind === 'wall') {
+      eCtx.strokeStyle = role.startsWith('inner') ? '#fb923c'
+        : role.startsWith('dangling') ? '#ef4444' : '#5cb832';
+      eCtx.lineWidth = 6;
+      eCtx.lineCap = 'square';
+      eCtx.beginPath(); eCtx.moveTo(x1, y1); eCtx.lineTo(x2, y2); eCtx.stroke();
+    } else {
+      eCtx.strokeStyle = '#38bdf8';
+      eCtx.lineWidth = 5.5;
+      eCtx.lineCap = 'butt';
+      eCtx.beginPath(); eCtx.moveTo(x1, y1); eCtx.lineTo(x2, y2); eCtx.stroke();
+      eCtx.fillStyle = '#e0f2fe';
+      eCtx.fillRect(x1 - 3, y1 - 3, 6, 6);
+      eCtx.fillRect(x2 - 3, y2 - 3, 6, 6);
+    }
+  }
+
+  // Wall length badges (always visible so user immediately sees "5칸", "3칸" without counting!)
+  if (S.topology?.walls?.length) {
+    eCtx.font = '700 11px "JetBrains Mono", monospace';
+    eCtx.textAlign = 'center';
+    eCtx.textBaseline = 'middle';
+    for (const w of S.topology.walls) {
+      const mx = (w.x1 + w.x2) / 2, mz = (w.z1 + w.z2) / 2;
+      const [px, pz] = toCanvasXY(mx, mz);
+      // Place badge slightly inward so outer margin stays clean for handwriting!
+      const inwardSign = w.role.endsWith('north') || w.role.endsWith('west') ? 1 : -1;
+      const ox = w.orient === 'V' ? inwardSign * 16 : 0;
+      const oz = w.orient === 'H' ? inwardSign * 14 : 0;
+      const tag = `${w.id}·${w.grid_length}칸`;
+      const tw = eCtx.measureText(tag).width + 8;
+      eCtx.fillStyle = 'rgba(15, 18, 22, 0.86)';
+      eCtx.fillRect(px + ox - tw / 2, pz + oz - 8, tw, 16);
+      eCtx.fillStyle = w.kind === 'inner' ? '#fdba74' : '#a7f387';
+      eCtx.fillText(tag, px + ox, pz + oz);
+    }
+  }
+
+  // Active gesture preview!
+  if (activeGesture) {
+    if (activeGesture.kind === 'box') {
+      const c1 = Math.min(activeGesture.startC[0], activeGesture.curC[0]);
+      const c2 = Math.max(activeGesture.startC[0], activeGesture.curC[0]) + 1;
+      const r1 = Math.min(activeGesture.startC[1], activeGesture.curC[1]);
+      const r2 = Math.max(activeGesture.startC[1], activeGesture.curC[1]) + 1;
+      const [x1, y1] = toCanvasXY(c1, r1);
+      const wPx = (c2 - c1) * VIEW_CELL_PX, hPx = (r2 - r1) * VIEW_CELL_PX;
+      const isCarve = activeGesture.boxMode === 'carve';
+      const isRoom = activeGesture.boxMode === 'room';
+      eCtx.save();
+      eCtx.fillStyle = isCarve ? 'rgba(214, 69, 53, 0.25)' : isRoom ? 'rgba(251, 146, 60, 0.22)' : 'rgba(92, 184, 50, 0.24)';
+      eCtx.fillRect(x1, y1, wPx, hPx);
+      eCtx.strokeStyle = isCarve ? '#ef4444' : isRoom ? '#fb923c' : '#5cb832';
+      eCtx.lineWidth = 3;
+      eCtx.setLineDash([6, 4]);
+      eCtx.strokeRect(x1, y1, wPx, hPx);
+
+      const label = `${c2 - c1} × ${r2 - r1}칸 ${isCarve ? '깎기' : isRoom ? '방 추가' : '합치기'}`;
+      eCtx.font = '700 13px "Pretendard Variable", sans-serif';
+      const tw = eCtx.measureText(label).width + 14;
+      eCtx.fillStyle = 'rgba(15, 18, 22, 0.92)';
+      eCtx.fillRect(x1 + wPx / 2 - tw / 2, y1 + hPx / 2 - 12, tw, 24);
+      eCtx.fillStyle = '#fff';
+      eCtx.textAlign = 'center';
+      eCtx.textBaseline = 'middle';
+      eCtx.fillText(label, x1 + wPx / 2, y1 + hPx / 2);
+      eCtx.restore();
+    } else if (activeGesture.kind === 'line' || activeGesture.kind === 'door') {
+      const seg = snappedGestureSegment(activeGesture);
+      if (seg.len > 0) {
+        const [x1, y1] = toCanvasXY(seg.x1, seg.z1);
+        const [x2, y2] = toCanvasXY(seg.x2, seg.z2);
+        eCtx.save();
+        eCtx.strokeStyle = activeGesture.kind === 'door' ? 'rgba(56, 189, 248, 0.9)' : 'rgba(251, 146, 60, 0.9)';
+        eCtx.lineWidth = 7;
+        eCtx.lineCap = 'round';
+        eCtx.beginPath(); eCtx.moveTo(x1, y1); eCtx.lineTo(x2, y2); eCtx.stroke();
+        eCtx.font = '700 12px "Pretendard Variable", sans-serif';
+        eCtx.fillStyle = '#fff';
+        eCtx.textAlign = 'center';
+        eCtx.fillText(`${activeGesture.kind === 'door' ? '문' : '벽'} ${seg.len}칸`, (x1 + x2) / 2, (y1 + y2) / 2 - 14);
+        eCtx.restore();
+      }
+    }
+  } else {
+    // Magnetic snap dot in 'line' mode
+    if (S.tool === 'line' && hoverVertex) {
+      const [vx, vz] = toCanvasXY(hoverVertex[0], hoverVertex[1]);
+      eCtx.fillStyle = '#fb923c';
+      eCtx.beginPath(); eCtx.arc(vx, vz, 5.5, 0, Math.PI * 2); eCtx.fill();
+      eCtx.strokeStyle = '#fff'; eCtx.lineWidth = 1.5; eCtx.stroke();
+    }
+    // Edge hover highlight in 'door' or 'erase' mode
+    if ((S.tool === 'door' || S.tool === 'erase') && hoverEdge) {
+      const [x1, y1] = toCanvasXY(hoverEdge.gx, hoverEdge.gz);
+      const [x2, y2] = toCanvasXY(
+        hoverEdge.orient === 'H' ? hoverEdge.gx + 1 : hoverEdge.gx,
+        hoverEdge.orient === 'V' ? hoverEdge.gz + 1 : hoverEdge.gz
+      );
+      eCtx.strokeStyle = S.tool === 'erase' ? 'rgba(239, 68, 68, 0.85)' : 'rgba(56, 189, 248, 0.9)';
+      eCtx.lineWidth = 9;
+      eCtx.lineCap = 'round';
+      eCtx.beginPath(); eCtx.moveTo(x1, y1); eCtx.lineTo(x2, y2); eCtx.stroke();
+    }
+  }
+
+  // Smooth Handwriting Layer
+  eCtx.save();
+  eCtx.strokeStyle = '#fde047';
+  eCtx.lineCap = 'round';
+  eCtx.lineJoin = 'round';
+  for (const st of S.strokes) {
+    eCtx.lineWidth = st.width || 5;
+    drawSmoothStroke(eCtx, st.pts, toCanvasXY);
+  }
+  eCtx.restore();
+}
+
+function snappedGestureSegment(g) {
+  const dx = g.curV[0] - g.startV[0];
+  const dz = g.curV[1] - g.startV[1];
+  if (Math.abs(dx) >= Math.abs(dz)) {
+    const x1 = Math.min(g.startV[0], g.curV[0]), x2 = Math.max(g.startV[0], g.curV[0]);
+    return { orient: 'H', x1, z1: g.startV[1], x2, z2: g.startV[1], len: x2 - x1 };
+  }
+  const z1 = Math.min(g.startV[1], g.curV[1]), z2 = Math.max(g.startV[1], g.curV[1]);
+  return { orient: 'V', x1: g.startV[0], z1, x2: g.startV[0], z2, len: z2 - z1 };
+}
+
+function eraseAtPoint(gx, gz) {
+  let changed = false;
+  const near = nearestUnitEdge(gx, gz, 0.45);
+  if (near) {
+    const key = edgeKey(near.orient, near.gx, near.gz);
+    const prev = S.edges.get(key);
+    if (prev) {
+      S.edges.delete(key);
+      if (prev === 'wall') S.erasedEdges.add(key);
+      changed = true;
+    }
+  }
+  const beforeLen = S.strokes.length;
+  S.strokes = S.strokes.filter(st => !st.pts.some(([sx, sz]) => Math.hypot(sx - gx, sz - gz) < 0.45));
+  if (S.strokes.length !== beforeLen) changed = true;
+  if (changed) {
+    invalidateDownstream();
+    recomputeTopology();
+  }
+}
+
+editorCanvas.addEventListener('pointerdown', event => {
+  if (S.busy) return;
+  const isRightClick = event.button === 2;
+  if (event.button !== 0 && !isRightClick) return;
+
+  const [gx, gz] = fromCanvasEvent(event);
+  editorCanvas.setPointerCapture?.(event.pointerId);
+
+  // Right-click in 'box' mode carves a rectangular region; right-click in any other mode quick-erases!
+  if (isRightClick) {
+    if (S.tool === 'box' && gx >= 0 && gx <= S.cols && gz >= 0 && gz <= S.rows) {
+      const c = clampedCell(gx, gz);
+      activeGesture = { id: event.pointerId, kind: 'box', boxMode: 'carve', startC: c, curC: c };
+      drawEditorCanvas();
+    } else {
+      pushUndoSnapshot();
+      activeGesture = { id: event.pointerId, kind: 'erase' };
+      eraseAtPoint(gx, gz);
+    }
+    return;
+  }
+
+  // Clicking a yellow dashed candidate gap in 'door' mode confirms it immediately
+  if (S.tool === 'door' && S.topology?.candidates?.length) {
+    const near = nearestUnitEdge(gx, gz, 0.48);
+    if (near) {
+      const hitCand = S.topology.candidates.find(c =>
+        c.orient === near.orient &&
+        (c.orient === 'H' ? (c.z1 === near.gz && near.gx >= c.x1 && near.gx < c.x2)
+                          : (c.x1 === near.gx && near.gz >= c.z1 && near.gz < c.z2))
+      );
+      if (hitCand) {
+        confirmCandidateGap(hitCand);
+        return;
+      }
+    }
+  }
+
+  if (S.tool === 'box') {
+    const c = clampedCell(gx, gz);
+    activeGesture = { id: event.pointerId, kind: 'box', boxMode: S.boxSubMode, startC: c, curC: c };
+    drawEditorCanvas();
+  } else if (S.tool === 'line' || S.tool === 'door') {
+    const v = nearestGridVertex(gx, gz);
+    activeGesture = { id: event.pointerId, kind: S.tool, startV: v, curV: v, rawStart: [gx, gz] };
+    drawEditorCanvas();
+  } else if (S.tool === 'pen') {
+    pushUndoSnapshot();
+    const strokeObj = { width: S.penWidth, pts: [[gx, gz]] };
+    S.strokes.push(strokeObj);
+    activeGesture = { id: event.pointerId, kind: 'pen', strokeObj };
+    invalidateDownstream();
+    renderInspector();
+    drawEditorCanvas();
+  } else if (S.tool === 'erase') {
+    pushUndoSnapshot();
+    activeGesture = { id: event.pointerId, kind: 'erase' };
+    eraseAtPoint(gx, gz);
+  }
+});
+
+editorCanvas.addEventListener('pointermove', event => {
+  const [gx, gz] = fromCanvasEvent(event);
+  if (!activeGesture) {
+    hoverCell = (gx >= 0 && gx < S.cols && gz >= 0 && gz < S.rows) ? [Math.floor(gx), Math.floor(gz)] : null;
+    hoverVertex = (gx >= -0.6 && gx <= S.cols + 0.6 && gz >= -0.6 && gz <= S.rows + 0.6) ? nearestGridVertex(gx, gz) : null;
+    hoverEdge = (S.tool === 'door' || S.tool === 'erase') ? nearestUnitEdge(gx, gz, 0.46) : null;
+    if (S.tool === 'pen' && S.topology?.walls?.length) {
+      const ranked = rankWallsForPoint(gx, gz);
+      hoverNearWall = ranked[0] && ranked[0].dist < 3.0 ? ranked[0].wall : null;
+    } else {
+      hoverNearWall = null;
+    }
+    drawEditorCanvas();
+    return;
+  }
+
+  if (activeGesture.id !== event.pointerId) return;
+  if (activeGesture.kind === 'box') {
+    activeGesture.curC = clampedCell(gx, gz);
+    drawEditorCanvas();
+  } else if (activeGesture.kind === 'line' || activeGesture.kind === 'door') {
+    activeGesture.curV = nearestGridVertex(gx, gz);
+    drawEditorCanvas();
+  } else if (activeGesture.kind === 'pen') {
+    const pts = activeGesture.strokeObj.pts;
+    const last = pts[pts.length - 1];
+    if (Math.hypot(gx - last[0], gz - last[1]) >= 0.04) {
+      pts.push([gx, gz]);
+      drawEditorCanvas();
+    }
+  } else if (activeGesture.kind === 'erase') {
+    eraseAtPoint(gx, gz);
+  }
+});
+
+editorCanvas.addEventListener('pointerleave', () => {
+  hoverCell = null; hoverVertex = null; hoverEdge = null; hoverNearWall = null;
+  if (!activeGesture) drawEditorCanvas();
+});
+
+editorCanvas.addEventListener('pointerup', event => {
+  if (!activeGesture || activeGesture.id !== event.pointerId) return;
+  const [gx, gz] = fromCanvasEvent(event);
+  const g = activeGesture;
+  activeGesture = null;
+
+  if (g.kind === 'box') {
+    g.curC = clampedCell(gx, gz);
+    const c1 = Math.min(g.startC[0], g.curC[0]), c2 = Math.max(g.startC[0], g.curC[0]) + 1;
+    const r1 = Math.min(g.startC[1], g.curC[1]), r2 = Math.max(g.startC[1], g.curC[1]) + 1;
+    applyRoomBox(c1, r1, c2, r2, g.boxMode);
+  } else if (g.kind === 'line' || g.kind === 'door') {
+    g.curV = nearestGridVertex(gx, gz);
+    const seg = snappedGestureSegment(g);
+    const movedPx = Math.hypot(gx - g.rawStart[0], gz - g.rawStart[1]);
+
+    // Single click in 'door' mode = effortless 1-click door toggle on nearest wall edge!
+    if (g.kind === 'door' && movedPx < 0.45) {
+      const near = nearestUnitEdge(gx, gz, 0.48);
+      if (near) {
+        pushUndoSnapshot();
+        const key = edgeKey(near.orient, near.gx, near.gz);
+        S.edges.set(key, S.edges.get(key) === 'door' ? 'wall' : 'door');
+        S.erasedEdges.delete(key);
+        invalidateDownstream();
+        recomputeTopology();
+      } else {
+        drawEditorCanvas();
+      }
+      return;
+    }
+
+    if (seg.len > 0) {
+      pushUndoSnapshot();
+      for (let i = 0; i < seg.len; i++) {
+        const key = seg.orient === 'H' ? edgeKey('H', seg.x1 + i, seg.z1) : edgeKey('V', seg.x1, seg.z1 + i);
+        S.edges.set(key, g.kind === 'door' ? 'door' : 'wall');
+        S.erasedEdges.delete(key);
+      }
+      invalidateDownstream();
+      recomputeTopology();
+    } else {
+      drawEditorCanvas();
+    }
+  } else {
+    renderInspector();
+    drawEditorCanvas();
+  }
+});
+
+editorCanvas.addEventListener('pointercancel', () => { activeGesture = null; drawEditorCanvas(); });
+
+/* ═══════════════ BUILT-IN VECTOR HANDWRITING & PRESETS ═══════════════ */
+const DIGIT_GLYPHS = {
+  '0': [[[0.18,0.06],[0.72,0.06],[0.86,0.28],[0.86,0.82],[0.72,1.04],[0.18,1.04],[0.04,0.82],[0.04,0.28],[0.18,0.06]]],
+  '1': [[[0.2,0.25],[0.5,0.05],[0.5,1.05]], [[0.2,1.05],[0.8,1.05]]],
+  '2': [[[0.1,0.25],[0.26,0.05],[0.74,0.05],[0.88,0.26],[0.80,0.50],[0.1,1.05],[0.9,1.05]]],
+  '4': [[[0.72,1.08],[0.72,0.05],[0.08,0.72],[0.92,0.72]]],
+  '5': [[[0.85,0.05],[0.15,0.05],[0.12,0.48],[0.72,0.48],[0.88,0.68],[0.82,0.95],[0.55,1.06],[0.12,0.98]]],
+};
+
+function makeHandwrittenNumberStrokes(str, originGx, originGz, scale = 1.18) {
+  const out = [];
+  [...str].forEach((ch, idx) => {
+    const glyph = DIGIT_GLYPHS[ch] || [];
+    const offsetX = originGx + idx * (1.06 * scale);
+    for (const poly of glyph) {
+      out.push({ width: 5.2, pts: poly.map(([x, y]) => [offsetX + x * scale, originGz + y * scale]) });
+    }
+  });
+  return out;
+}
+
+function loadRectPreset() {
+  pushUndoSnapshot();
+  S.cols = 12; S.rows = 10;
+  byId('grid-size-select').value = '12x10';
+  resizeEditorCanvas();
+  S.edges.clear(); S.voidCells.clear(); S.erasedEdges.clear();
+  for (let x = 3; x < 8; x++) {
+    S.edges.set(edgeKey('H', x, 3), x === 5 ? 'door' : 'wall');
+    S.edges.set(edgeKey('H', x, 6), 'wall');
+  }
+  for (let z = 3; z < 6; z++) {
+    S.edges.set(edgeKey('V', 3, z), 'wall');
+    S.edges.set(edgeKey('V', 8, z), 'wall');
+  }
+  S.strokes = makeHandwrittenNumberStrokes('20', 4.3, 1.05, 1.18);
+  invalidateDownstream();
+  recomputeTopology();
+  goStep(1);
+  toast('5×3 직사각형 + 문 1개 + 손글씨 "20" 예시를 불러왔어요!');
+}
+
+function loadLShapePreset() {
+  pushUndoSnapshot();
+  S.cols = 16; S.rows = 12;
+  byId('grid-size-select').value = '16x12';
+  resizeEditorCanvas();
+  S.edges.clear(); S.voidCells.clear(); S.erasedEdges.clear();
+  for (let x = 3; x < 9; x++) S.edges.set(edgeKey('H', x, 2), 'wall');
+  for (let z = 2; z < 5; z++) S.edges.set(edgeKey('V', 9, z), 'wall');
+  for (let x = 6; x < 9; x++) S.edges.set(edgeKey('H', x, 5), 'wall');
+  for (let z = 5; z < 8; z++) S.edges.set(edgeKey('V', 6, z), z === 6 ? 'door' : 'wall');
+  for (let x = 3; x < 6; x++) S.edges.set(edgeKey('H', x, 8), 'wall');
+  for (let z = 2; z < 8; z++) S.edges.set(edgeKey('V', 3, z), 'wall');
+  for (let x = 3; x < 6; x++) S.edges.set(edgeKey('H', x, 5), x === 4 ? 'door' : 'wall');
+
+  S.strokes = makeHandwrittenNumberStrokes('24', 4.8, 0.15, 1.18);
+  invalidateDownstream();
+  recomputeTopology();
+  goStep(1);
+  toast('ㄴ자 외곽 + 내부 벽 + 문 2개 + 손글씨 "24" 예시를 불러왔어요!');
+}
+
+byId('preset-rect-btn').addEventListener('click', loadRectPreset);
+byId('preset-lshape-btn').addEventListener('click', loadLShapePreset);
+byId('quick-rect-btn').addEventListener('click', loadRectPreset);
+byId('quick-l-btn').addEventListener('click', loadLShapePreset);
+
+/* ═══════════════ STEP 2 : CLEAN WHITE PNG EXPORT & OCR MATCHING ═══════════════ */
+function exportCleanPngBlob() {
+  const off = document.createElement('canvas');
+  off.width = Math.round((S.cols + EXPORT_MARGIN_CELLS * 2) * EXPORT_CELL_PX);
+  off.height = Math.round((S.rows + EXPORT_MARGIN_CELLS * 2) * EXPORT_CELL_PX);
+  const ctx = off.getContext('2d');
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, off.width, off.height);
+
+  const toExportXY = (gx, gz) => [
+    (gx + EXPORT_MARGIN_CELLS) * EXPORT_CELL_PX,
+    (gz + EXPORT_MARGIN_CELLS) * EXPORT_CELL_PX,
+  ];
+
+  ctx.strokeStyle = '#000000';
+  ctx.lineWidth = 6;
+  ctx.lineCap = 'square';
+  for (const [key, kind] of S.edges.entries()) {
+    if (kind !== 'wall') continue;
+    const [o, gx, gz] = parseEdgeKey(key);
+    const [x1, y1] = toExportXY(gx, gz);
+    const [x2, y2] = toExportXY(o === 'H' ? gx + 1 : gx, o === 'V' ? gz + 1 : gz);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  }
+
+  ctx.strokeStyle = '#000000';
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const st of S.strokes) {
+    ctx.lineWidth = Math.max(4, (st.width || 5) * 1.15);
+    drawSmoothStroke(ctx, st.pts, toExportXY);
+  }
+
+  return new Promise(resolve => off.toBlob(resolve, 'image/png'));
+}
+
+function pngBboxToGrid(bbox) {
+  const [x1, y1, x2, y2] = bbox;
+  const gx1 = x1 / EXPORT_CELL_PX - EXPORT_MARGIN_CELLS;
+  const gz1 = y1 / EXPORT_CELL_PX - EXPORT_MARGIN_CELLS;
+  const gx2 = x2 / EXPORT_CELL_PX - EXPORT_MARGIN_CELLS;
+  const gz2 = y2 / EXPORT_CELL_PX - EXPORT_MARGIN_CELLS;
+  return { gx1, gz1, gx2, gz2, cx: (gx1 + gx2) / 2, cz: (gz1 + gz2) / 2 };
+}
+
+function distanceToWall(gx, gz, wall) {
+  const px = Math.max(wall.x1, Math.min(wall.x2, gx));
+  const pz = Math.max(wall.z1, Math.min(wall.z2, gz));
+  const dist = Math.hypot(gx - px, gz - pz);
+  const along = wall.orient === 'H' ? (gx >= wall.x1 && gx <= wall.x2) : (gz >= wall.z1 && gz <= wall.z2);
+  return dist + (along ? 0 : 0.35);
+}
+
+function rankWallsForPoint(gx, gz) {
+  return [...(S.topology?.walls || [])]
+    .map(w => ({ wall: w, dist: distanceToWall(gx, gz, w) }))
+    .sort((a, b) => a.dist - b.dist);
+}
+
+byId('finish-draw-btn').addEventListener('click', async () => {
+  recomputeTopology();
+  if (!S.topology.closed) {
+    message('editor-status', S.topology.error, true);
+    toast(S.topology.error, 'err');
+    return;
+  }
+
+  S.busy = true;
+  byId('finish-draw-btn').disabled = true;
+  message('editor-status', '흰 배경 PNG를 생성해 AI 치수 인식 모델(POST /api/ocr/dimensions)로 분석 중입니다...', false, true);
+
+  try {
+    const blob = await exportCleanPngBlob();
+    const fd = new FormData();
+    fd.append('image', blob, 'grid_floorplan.png');
+
+    let items = [];
+    let source = 'manual';
+    let ocrErr = '';
+    try {
+      const res = await post('/api/ocr/dimensions', fd, false);
+      items = (res.items || []).map((it, idx) => {
+        const gbox = pngBboxToGrid(it.bbox);
+        const ranked = rankWallsForPoint(gbox.cx, gbox.cz);
+        return { ...it, id: idx, gbox, nearestWallId: ranked[0]?.wall.id || '' };
+      });
+      source = res.detector_source || 'configured';
+    } catch (err) {
+      ocrErr = err.message;
+    }
+
+    S.ocrItems = items;
+    S.detectorSource = source;
+    setupScaleStep(ocrErr);
+    message('editor-status');
+    goStep(2);
+  } finally {
+    S.busy = false;
+    byId('finish-draw-btn').disabled = false;
+    byId('editor-status').classList.remove('busy');
+    updateStepper();
+  }
+});
+
+function setupScaleStep(ocrError = '') {
+  const T = S.topology;
+  const gableOpt = byId('gable-option');
+  gableOpt.disabled = !T.isRectangle;
+  gableOpt.textContent = T.isRectangle ? '박공지붕 (삼각지붕)' : '박공지붕 (직사각형 도면 전용)';
+  if (!T.isRectangle && byId('roof-type-select').value === 'gable') {
+    byId('roof-type-select').value = 'flat';
+  }
+
+  const wallSelect = byId('ref-wall-select');
+  wallSelect.replaceChildren(...T.walls.map(w => {
+    const doorCount = T.doors.filter(d => d.wall_id === w.id).reduce((acc, d) => acc + d.span, 0);
+    const kindName = w.kind === 'inner' ? '내부 벽' : '외벽';
+    const dirName = w.orient === 'H' ? '수평' : '수직';
+    const doorNote = doorCount ? ` · 문 ${doorCount}칸 포함` : '';
+    return new Option(`${w.id} (${kindName} · ${dirName} ${w.grid_length}칸${doorNote})`, w.id);
+  }));
+
+  const badge = byId('ocr-source-badge');
+  const chips = byId('ocr-chips');
+  const msg = byId('ocr-message');
+
+  if (S.ocrItems.length > 0) {
+    badge.innerHTML = `OCR 인식 <strong>${S.ocrItems.length}건</strong> (${S.detectorSource === 'configured' ? '커스텀 검출 모델' : '사전학습 모델'})`;
+    chips.replaceChildren(...S.ocrItems.map((item, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ocr-chip' + (idx === 0 ? ' active' : '');
+      btn.textContent = `숫자 ${item.value} (신뢰도 ${Math.round(item.conf * 100)}% → ${item.nearestWallId})`;
+      btn.addEventListener('click', () => {
+        chips.querySelectorAll('.ocr-chip').forEach(c => c.classList.remove('active'));
+        btn.classList.add('active');
+        if (item.nearestWallId) S.selectedWallId = item.nearestWallId;
+        wallSelect.value = S.selectedWallId;
+        byId('ref-block-input').value = item.value;
+        updateScaleCalculation();
+      });
+      return btn;
+    }));
+    const first = S.ocrItems[0];
+    S.selectedWallId = first.nearestWallId || T.walls[0].id;
+    wallSelect.value = S.selectedWallId;
+    byId('ref-block-input').value = first.value;
+    msg.textContent = S.ocrItems.length > 1
+      ? '인식된 숫자가 여러 개입니다. 사용할 숫자를 누르거나 도면에서 기준 벽을 직접 클릭하세요.'
+      : '손글씨 숫자와 가장 가까운 벽을 자동으로 연결했습니다. 필요하면 수정하세요.';
+  } else {
+    badge.textContent = ocrError ? 'OCR 수동 입력 모드' : '인식된 숫자 없음 · 직접 입력';
+    chips.replaceChildren();
+    const defaultWall = T.walls.find(w => w.kind === 'outer') || T.walls[0];
+    S.selectedWallId = defaultWall.id;
+    wallSelect.value = S.selectedWallId;
+    byId('ref-block-input').value = defaultWall.grid_length * 4;
+    msg.textContent = ocrError
+      ? `${ocrError} — 아래에서 기준 벽과 실제 길이(블록)를 직접 지정해 계속 진행할 수 있습니다.`
+      : '손글씨 숫자가 감지되지 않았습니다. 기준 벽을 고르고 실제 블록 길이를 직접 입력해 주세요.';
+  }
+
+  updateScaleCalculation();
+}
+
+byId('ref-wall-select').addEventListener('change', e => {
+  S.selectedWallId = e.target.value;
+  invalidateDownstream();
+  updateScaleCalculation();
+});
+
+byId('ref-block-input').addEventListener('input', () => {
+  invalidateDownstream();
+  updateScaleCalculation();
+});
+
+function updateScaleCalculation() {
+  const T = S.topology;
+  if (!T || !T.walls.length) return;
+  const wall = T.walls.find(w => w.id === S.selectedWallId) || T.walls[0];
+  S.selectedWallId = wall.id;
+  byId('ref-wall-select').value = wall.id;
+
+  const blockVal = Number(byId('ref-block-input').value);
+  const box = byId('scale-formula-box');
+  const head = byId('scale-headline');
+  const detail = byId('scale-detail');
+  const sugg = byId('scale-suggestions');
+  const previewBtn = byId('to-preview-btn');
+
+  if (!Number.isInteger(blockVal) || blockVal <= 0) {
+    box.classList.add('invalid');
+    head.textContent = '1 이상의 양의 정수 블록 길이를 입력해주세요.';
+    detail.textContent = `선택된 기준 벽 ${wall.id}의 격자 길이는 ${wall.grid_length}칸입니다.`;
+    sugg.hidden = true;
+    previewBtn.disabled = true;
+    drawScaleCanvas();
+    return;
+  }
+
+  if (blockVal % wall.grid_length !== 0) {
+    const ratio = (blockVal / wall.grid_length).toFixed(2);
+    box.classList.add('invalid');
+    head.textContent = `정수 축척 불가: ${blockVal} ÷ ${wall.grid_length}칸 = 칸당 ${ratio}블록`;
+    detail.textContent = `자동 반올림하지 않습니다. ${wall.grid_length}의 배수로 길이를 수정하거나 다른 기준 벽을 선택해주세요.`;
+    const lower = Math.max(wall.grid_length, Math.floor(blockVal / wall.grid_length) * wall.grid_length);
+    const upper = lower + wall.grid_length;
+    const candidates = [...new Set([lower, upper, wall.grid_length * 4])].filter(v => v >= wall.grid_length && v <= 128);
+    sugg.replaceChildren(...candidates.map(val => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn btn-secondary btn-sm';
+      b.textContent = `${val}블록으로 변경 (1칸=${val / wall.grid_length}블록)`;
+      b.addEventListener('click', () => {
+        byId('ref-block-input').value = val;
+        updateScaleCalculation();
+      });
+      return b;
+    }));
+    sugg.hidden = false;
+    previewBtn.disabled = true;
+    drawScaleCanvas();
+    return;
+  }
+
+  const s = blockVal / wall.grid_length;
+  const xs = T.insideCells.map(c => c[0]), zs = T.insideCells.map(c => c[1]);
+  const totalW = (Math.max(...xs) - Math.min(...xs) + 1) * s;
+  const totalD = (Math.max(...zs) - Math.min(...zs) + 1) * s;
+
+  if (totalW < 3 || totalD < 3 || totalW > 128 || totalD > 128) {
+    box.classList.add('invalid');
+    head.textContent = `전체 크기(${totalW}×${totalD}블록)가 허용 범위(3~128블록)를 벗어납니다.`;
+    detail.textContent = '기준 길이를 줄이거나 도면 크기를 확인해주세요.';
+    sugg.hidden = true;
+    previewBtn.disabled = true;
+    drawScaleCanvas();
+    return;
+  }
+
+  box.classList.remove('invalid');
+  head.textContent = `이 벽(${wall.id})의 길이 ${blockVal}블록 → 1칸 = ${s}블록`;
+  detail.textContent = `${blockVal}블록 ÷ 기준 벽 ${wall.grid_length}칸 = 칸당 ${s}블록 · 전체 건축 크기 가로 ${totalW} × 세로 ${totalD}블록`;
+  sugg.hidden = true;
+  previewBtn.disabled = false;
+  drawScaleCanvas(s, blockVal);
+}
+
+const scaleCanvas = byId('scale-canvas');
+const sCtx = scaleCanvas.getContext('2d');
+
+function drawScaleCanvas(validScale = null, refBlocks = null) {
+  const T = S.topology;
+  if (!T) return;
+  const pad = VIEW_PAD_CELLS, cellPx = 32;
+  const logicalW = (S.cols + pad * 2) * cellPx;
+  const logicalH = (S.rows + pad * 2) * cellPx;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  scaleCanvas.width = logicalW * dpr;
+  scaleCanvas.height = logicalH * dpr;
+  sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const toXY = (gx, gz) => [(gx + pad) * cellPx, (gz + pad) * cellPx];
+  sCtx.fillStyle = '#15181c';
+  sCtx.fillRect(0, 0, logicalW, logicalH);
+
+  sCtx.fillStyle = 'rgba(76, 154, 42, 0.13)';
+  for (const [cx, cz] of T.insideCells) {
+    const [px, pz] = toXY(cx, cz);
+    sCtx.fillRect(px, pz, cellPx, cellPx);
+  }
+
+  sCtx.strokeStyle = 'rgba(255,255,255,0.05)';
+  sCtx.lineWidth = 1;
+  for (let x = 0; x <= S.cols; x++) {
+    const [px, y0] = toXY(x, 0);
+    sCtx.beginPath(); sCtx.moveTo(px, y0); sCtx.lineTo(px, y0 + S.rows * cellPx); sCtx.stroke();
+  }
+  for (let z = 0; z <= S.rows; z++) {
+    const [x0, pz] = toXY(0, z);
+    sCtx.beginPath(); sCtx.moveTo(x0, pz); sCtx.lineTo(x0 + S.cols * cellPx, pz); sCtx.stroke();
+  }
+
+  for (const w of T.walls) {
+    const isRef = w.id === S.selectedWallId;
+    const [x1, y1] = toXY(w.x1, w.z1);
+    const [x2, y2] = toXY(w.x2, w.z2);
+    if (isRef) {
+      sCtx.strokeStyle = 'rgba(245, 166, 35, 0.32)';
+      sCtx.lineWidth = 15;
+      sCtx.lineCap = 'round';
+      sCtx.beginPath(); sCtx.moveTo(x1, y1); sCtx.lineTo(x2, y2); sCtx.stroke();
+    }
+    sCtx.strokeStyle = isRef ? '#f5a623' : (w.kind === 'inner' ? '#fb923c' : '#5cb832');
+    sCtx.lineWidth = isRef ? 6 : 4;
+    sCtx.lineCap = 'square';
+    sCtx.beginPath(); sCtx.moveTo(x1, y1); sCtx.lineTo(x2, y2); sCtx.stroke();
+
+    const [mx, mz] = toXY((w.x1 + w.x2) / 2, (w.z1 + w.z2) / 2);
+    const ox = w.orient === 'V' ? 18 : 0;
+    const oz = w.orient === 'H' ? -14 : 0;
+    const label = isRef && refBlocks
+      ? `★ ${w.id}: 이 벽의 길이 ${refBlocks}블록 (${w.grid_length}칸)`
+      : validScale
+        ? `${w.id}: ${w.grid_length * validScale}블록`
+        : `${w.id} (${w.grid_length}칸)`;
+    sCtx.font = isRef ? '700 12px "Pretendard Variable", sans-serif' : '600 10px "JetBrains Mono", monospace';
+    const tw = sCtx.measureText(label).width + 10;
+    sCtx.fillStyle = isRef ? '#3b2c0a' : 'rgba(15,18,22,0.85)';
+    sCtx.fillRect(mx + ox - tw / 2, mz + oz - 9, tw, 18);
+    if (isRef) {
+      sCtx.strokeStyle = '#f5a623';
+      sCtx.lineWidth = 1;
+      sCtx.strokeRect(mx + ox - tw / 2, mz + oz - 9, tw, 18);
+    }
+    sCtx.fillStyle = isRef ? '#fde68a' : '#d4d4d8';
+    sCtx.textAlign = 'center';
+    sCtx.textBaseline = 'middle';
+    sCtx.fillText(label, mx + ox, mz + oz);
+  }
+
+  for (const d of T.doors) {
+    const [x1, y1] = toXY(d.x1, d.z1);
+    const [x2, y2] = toXY(d.x2, d.z2);
+    sCtx.strokeStyle = '#38bdf8';
+    sCtx.lineWidth = 5;
+    sCtx.beginPath(); sCtx.moveTo(x1, y1); sCtx.lineTo(x2, y2); sCtx.stroke();
+  }
+
+  sCtx.strokeStyle = 'rgba(253, 224, 71, 0.55)';
+  sCtx.lineCap = 'round';
+  sCtx.lineJoin = 'round';
+  for (const st of S.strokes) {
+    sCtx.lineWidth = 2.8;
+    drawSmoothStroke(sCtx, st.pts, toXY);
+  }
+
+  for (const item of S.ocrItems) {
+    const [bx1, by1] = toXY(item.gbox.gx1, item.gbox.gz1);
+    const [bx2, by2] = toXY(item.gbox.gx2, item.gbox.gz2);
+    sCtx.strokeStyle = '#38bdf8';
+    sCtx.lineWidth = 1.5;
+    sCtx.strokeRect(bx1, by1, bx2 - bx1, by2 - by1);
+    sCtx.fillStyle = '#0c4a6e';
+    sCtx.fillRect(bx1, by1 - 16, 54, 15);
+    sCtx.fillStyle = '#7dd3fc';
+    sCtx.font = '700 10px "JetBrains Mono", monospace';
+    sCtx.textAlign = 'left';
+    sCtx.fillText(`OCR:${item.value}`, bx1 + 4, by1 - 8);
+  }
+}
+
+scaleCanvas.addEventListener('click', event => {
+  if (!S.topology?.walls?.length) return;
+  const pad = VIEW_PAD_CELLS, cellPx = 32;
+  const rect = scaleCanvas.getBoundingClientRect();
+  const logicalW = (S.cols + pad * 2) * cellPx;
+  const logicalH = (S.rows + pad * 2) * cellPx;
+  const gx = ((event.clientX - rect.left) * (logicalW / rect.width)) / cellPx - pad;
+  const gz = ((event.clientY - rect.top) * (logicalH / rect.height)) / cellPx - pad;
+  const ranked = rankWallsForPoint(gx, gz);
+  if (ranked[0] && ranked[0].dist < 1.2) {
+    S.selectedWallId = ranked[0].wall.id;
+    byId('ref-wall-select').value = S.selectedWallId;
+    invalidateDownstream();
+    updateScaleCalculation();
+    toast(`기준 벽을 ${S.selectedWallId}(${ranked[0].wall.grid_length}칸)으로 선택했어요.`);
+  }
+});
+
+/* ═══════════════ MATERIALS & THEME ═══════════════ */
+const themeSelect = byId('theme');
+const materialFields = Array.from(byId('materials').querySelectorAll('[data-material]'));
+
+function updateMaterialSwatches() {
+  for (const field of materialFields) {
+    const sw = document.querySelector(`[data-swatch="${field.dataset.material}"]`);
+    const info = materialInfo[field.value];
+    if (sw && info) sw.style.backgroundColor = info[1];
+  }
+}
+
+function selectTheme(key) {
+  themeSelect.value = key;
+  for (const field of materialFields) field.value = presets[key].materials[field.dataset.material];
+  updateMaterialSwatches();
+}
+
+themeSelect.addEventListener('change', () => { selectTheme(themeSelect.value); invalidateDownstream(); });
+for (const field of materialFields) {
+  field.addEventListener('change', () => {
+    themeSelect.value = Object.keys(presets).find(k =>
+      materialFields.every(f => presets[k].materials[f.dataset.material] === f.value)
+    ) || 'custom';
+    updateMaterialSwatches();
+    invalidateDownstream();
+  });
+}
+
+/* ═══════════════ STEP 3 : BUILD PAYLOAD, PREVIEW & 3D ═══════════════ */
+function buildGridPayload() {
+  const T = S.topology;
+  const refWall = T.walls.find(w => w.id === S.selectedWallId) || T.walls[0];
+  const blockLen = Number(byId('ref-block-input').value);
+  const height = Number(byId('wall-height-input').value);
+  const doorStyle = byId('door-style-select').value;
+  const roofType = byId('roof-type-select').value;
+  const materials = Object.fromEntries(materialFields.map(f => [f.dataset.material, f.value]));
+
+  return {
+    grid_plan: {
+      grid_cols: S.cols,
+      grid_rows: S.rows,
+      walls: T.walls.map(w => ({ id: w.id, kind: w.kind, x1: w.x1, z1: w.z1, x2: w.x2, z2: w.z2 })),
+      doors: T.doors.map(d => ({
+        id: d.id, wall_id: d.wall_id,
+        x1: d.x1, z1: d.z1, x2: d.x2, z2: d.z2,
+        offset: d.offset, span: d.span, style: doorStyle, swing: 'out',
+      })),
+      void_cells: Array.from(S.voidCells, vk => vk.split(',').map(Number)),
+      scale: {
+        wall_id: refWall.id,
+        grid_length: refWall.grid_length,
+        block_length: blockLen,
+        blocks_per_cell: Math.floor(blockLen / refWall.grid_length),
+      },
+    },
+    height,
+    roof_type: roofType,
+    door_style: doorStyle,
+    materials,
+  };
+}
+
+byId('to-preview-btn').addEventListener('click', async () => {
+  S.busy = true;
+  byId('to-preview-btn').disabled = true;
+  message('scale-status', '축척을 적용해 3D 블록 배치를 계산하는 중입니다...', false, true);
+  try {
+    const payload = buildGridPayload();
+    const res = await post('/api/preview', payload);
+    S.previewedPlan = res.plan;
+    byId('top').src = res.top;
+    const totalBlocks = showMaterialCounts(res.material_counts);
+    renderScaledCoordTable(res.plan);
+
+    const roofNames = { flat: '평지붕', gable: '박공지붕', none: '지붕 없음' };
+    byId('preview-size-chip').innerHTML =
+      `전체 크기 <strong>${res.plan.width} &times; ${res.plan.depth}</strong> &middot; 높이 <strong>${res.plan.height}</strong> (${roofNames[res.plan.roof_type]})`;
+    byId('preview-scale-chip').innerHTML =
+      `축척 <strong>1칸 = ${res.plan.scale.blocks_per_cell}블록</strong> (${res.plan.scale.wall_id}: ${res.plan.scale.grid_length}칸 &rarr; ${res.plan.scale.block_length}블록)`;
+    byId('preview-count-chip').innerHTML =
+      `벽 <strong>${res.plan.walls.length}개</strong> &middot; 문 <strong>${res.plan.doors.length}개</strong> &middot; 총 블록 <strong>${totalBlocks.toLocaleString('ko-KR')}개</strong>`;
+
+    message('scale-status');
+    goStep(3);
+    clear3d();
+    if (window.THREE) {
+      try { render3d(res.blocks, res.plan); } catch { clear3d(); }
+    }
+  } catch (err) {
+    message('scale-status', err.message, true);
+    toast(err.message, 'err');
+  } finally {
+    S.busy = false;
+    byId('scale-status').classList.remove('busy');
+    updateScaleCalculation();
+    updateStepper();
+  }
+});
+
+function renderScaledCoordTable(plan) {
+  const tbody = byId('scaled-coord-table').querySelector('tbody');
+  const rows = [];
+  for (const w of plan.walls) {
+    const tr = document.createElement('tr');
+    const kind = w.kind === 'inner' ? '내부 벽' : '외벽';
+    tr.innerHTML = `<td><span class="seg-badge ${w.kind}">${w.id} · ${kind}</span></td>
+      <td>${w.grid_length}칸</td>
+      <td>길이 ${w.block_length}블록</td>
+      <td>(${w.x1},${w.z1}) &rarr; (${w.x2},${w.z2})</td>`;
+    rows.push(tr);
+  }
+  for (const d of plan.doors) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><span class="seg-badge door">${d.id} · 문(${d.wall_id})</span></td>
+      <td>+${d.offset_blocks / plan.scale.blocks_per_cell}칸</td>
+      <td>시작 +${d.offset_blocks} / 폭 ${d.width}블록</td>
+      <td>(${d.x},${d.z}) ${d.orient === 'H' ? '가로' : '세로'}</td>`;
+    rows.push(tr);
+  }
+  tbody.replaceChildren(...rows);
+}
+
+/* ═══════════════ STEP 4 : GENERATE & TRANSFER ═══════════════ */
+byId('generate').addEventListener('click', async () => {
+  if (!S.previewedPlan) return;
+  S.busy = true;
+  byId('generate').disabled = true;
+  message('preview-status', '.schem 설계도 파일을 생성하고 있습니다...', false, true);
+  try {
+    const res = await post('/api/generate', S.previewedPlan);
+    byId('download').href = res.files.schem;
+    clearInterval(transferCountdown);
+    byId('transfer-box').hidden = true;
+    byId('complete-summary').textContent =
+      `가로 ${S.previewedPlan.width} × 세로 ${S.previewedPlan.depth} × 벽 높이 ${S.previewedPlan.height}블록 (1칸 = ${S.previewedPlan.scale.blocks_per_cell}블록 축척 적용)`;
+    message('preview-status');
+    goStep(4);
+    toast('.schem 파일이 생성되었어요!');
+  } catch (err) {
+    message('preview-status', err.message, true);
+    toast(err.message, 'err');
+  } finally {
+    S.busy = false;
+    byId('generate').disabled = false;
+    byId('preview-status').classList.remove('busy');
+    updateStepper();
+  }
+});
+
+byId('transfer').addEventListener('click', async () => {
+  const file = byId('download').getAttribute('href');
+  if (!file) return;
+  byId('transfer').disabled = true;
+  try {
+    const res = await post('/api/transfer', { file });
+    if (byId('download').getAttribute('href') === file) {
+      byId('transfer-command').textContent = `/fold import ${res.code}`;
+      byId('transfer-box').hidden = false;
+      startTransferCountdown(res.expires_in || 600);
+      toast('마인크래프트 전송 코드를 발급했어요!');
+    }
+  } catch (err) {
+    toast(err.message, 'err');
+  } finally {
+    byId('transfer').disabled = false;
+  }
+});
+
+function startTransferCountdown(seconds) {
+  clearInterval(transferCountdown);
+  const end = Date.now() + seconds * 1000;
+  const tick = () => {
+    const remain = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+    const min = String(Math.floor(remain / 60)).padStart(2, '0');
+    const sec = String(remain % 60).padStart(2, '0');
+    byId('transfer-timer').textContent = remain > 0
+      ? `남은 유효 시간 ${min}:${sec} · 1회 사용 가능`
+      : '코드 유효 시간이 만료되었습니다. 새로 발급받으세요.';
+    if (remain <= 0) clearInterval(transferCountdown);
+  };
+  tick();
+  transferCountdown = setInterval(tick, 1000);
+}
+
+byId('copy-command-btn').addEventListener('click', async () => {
+  const text = byId('transfer-command').textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+  }
+  toast('명령어를 복사했어요! 마인크래프트 채팅창에 붙여넣으세요.');
+});
+
+/* ═══════════════ MATERIAL COUNTS & THREE.JS 3D VIEWER ═══════════════ */
+function showMaterialCounts(counts) {
+  let total = 0;
+  const items = Object.entries(counts).map(([id, count]) => {
+    total += count;
+    const baseId = id.endsWith('_stairs') ? id.replace('_stairs', '_slab') : id;
+    const info = materialInfo[baseId] || [id, '#888888'];
+    const label = id.endsWith('_stairs') ? info[0].replace('반 블록', '계단') : info[0];
+    const wrap = document.createElement('div');
+    wrap.className = 'mat-item';
+    const dt = document.createElement('dt');
+    const dot = document.createElement('span');
+    dot.className = 'mat-dot';
+    dot.style.backgroundColor = info[1];
+    const txt = document.createElement('span');
+    txt.textContent = label;
+    dt.append(dot, txt);
+    const dd = document.createElement('dd');
+    dd.textContent = count.toLocaleString('ko-KR') + '개';
+    wrap.append(dt, dd);
+    return wrap;
+  });
+  byId('material-counts').replaceChildren(...items);
+  return total;
+}
+
+let renderer, cam, frame, resetCamFn = null, resources = [];
+
+function resize3d() {
+  const el = byId('view3d');
+  if (!renderer || !cam || !el.clientWidth || !el.clientHeight) return;
+  cam.aspect = el.clientWidth / el.clientHeight;
+  cam.updateProjectionMatrix();
+  renderer.setSize(el.clientWidth, el.clientHeight);
+}
+
+new ResizeObserver(resize3d).observe(byId('view3d'));
+byId('reset-cam-btn').addEventListener('click', () => { if (resetCamFn) resetCamFn(); });
+
+function clear3d() {
+  cancelAnimationFrame(frame);
+  for (const r of resources) r.dispose?.();
+  resources = [];
+  if (renderer) renderer.dispose();
+  renderer = null; cam = null; resetCamFn = null;
+  byId('show-roof').onchange = null;
+  byId('view3d').replaceChildren();
+}
+
+function render3d(blocks, plan) {
+  const el = byId('view3d');
+  const w = el.clientWidth || 500, h = el.clientHeight || 400;
+  const scene = new THREE.Scene();
+  cam = new THREE.PerspectiveCamera(45, w / h, 0.1, 1200);
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(w, h);
+  el.appendChild(renderer.domElement);
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.68));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.78);
+  sun.position.set(35, 58, 26);
+  scene.add(sun);
+
+  const gridSize = Math.max(plan.width, plan.depth) + 8;
+  const grid = new THREE.GridHelper(gridSize, Math.min(gridSize, 64), 0x4c9a2a, 0x334155);
+  grid.position.y = -0.01;
+  scene.add(grid);
+  resources.push(grid.geometry, ...(Array.isArray(grid.material) ? grid.material : [grid.material]));
+
+  const cube = new THREE.BoxGeometry(1, 1, 1);
+  const doorGeo = new THREE.BoxGeometry(1, 1, 0.1875);
+  const slabGeo = new THREE.BoxGeometry(1, 0.5, 1);
+  resources.push(cube, doorGeo, slabGeo);
+
+  const roof = new THREE.Group();
+  scene.add(roof);
+  const roofToggle = byId('show-roof');
+  roof.visible = roofToggle.checked;
+  roofToggle.onchange = () => { roof.visible = roofToggle.checked; };
+
+  const groups = new Map();
+  for (const block of blocks) {
+    const id = block[3].replace('minecraft:', '').split('[')[0];
+    const key = id + ':' + (block[1] > plan.height);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(block);
+  }
+
+  const matrix = new THREE.Object3D();
+  for (const [key, cells] of groups) {
+    const [id, aboveWalls] = key.split(':');
+    const isDoor = id.endsWith('_door');
+    const isSlab = id.endsWith('_slab');
+    const isStair = id.endsWith('_stairs');
+    const geometry = isDoor ? doorGeo : (isSlab || isStair) ? slabGeo : cube;
+    const baseInfo = materialInfo[isStair ? id.replace('_stairs', '_slab') : id];
+    const material = new THREE.MeshLambertMaterial({ color: baseInfo ? baseInfo[1] : '#888888' });
+    resources.push(material);
+    const mesh = new THREE.InstancedMesh(geometry, material, cells.length * (isStair ? 2 : 1));
+    resources.push(mesh);
+
+    cells.forEach(([x, y, z, state], idx) => {
+      matrix.scale.set(1, 1, 1);
+      matrix.position.set(
+        x - plan.width / 2 + 0.5,
+        y + (isSlab || isStair ? 0.25 : 0.5),
+        z - plan.depth / 2 + 0.5,
+      );
+      matrix.rotation.y = isDoor && /facing=(east|west)/.test(state) ? Math.PI / 2 : 0;
+      matrix.updateMatrix();
+      mesh.setMatrixAt(idx, matrix.matrix);
+      if (isStair) {
+        const facing = /facing=(east|west|north|south)/.exec(state)[1];
+        const [dx, dz] = { east: [1, 0], west: [-1, 0], north: [0, -1], south: [0, 1] }[facing];
+        matrix.scale.set(dx ? 0.5 : 1, 1, dz ? 0.5 : 1);
+        matrix.position.x += dx / 4;
+        matrix.position.z += dz / 4;
+        matrix.position.y += 0.5;
+        matrix.updateMatrix();
+        mesh.setMatrixAt(cells.length + idx, matrix.matrix);
+      }
+    });
+    (aboveWalls === 'true' ? roof : scene).add(mesh);
+  }
+
+  const totalHeight = blocks.reduce((mx, b) => Math.max(mx, b[1] + 1), 1);
+  const baseDist = Math.max(plan.width, plan.depth, totalHeight) * 1.55 + 6;
+  let ang = 0.8, tilt = 0.62, dist = baseDist, dragging = false, px = 0, py = 0;
+  resetCamFn = () => { ang = 0.8; tilt = 0.62; dist = baseDist; };
+
+  el.onpointerdown = e => { el.setPointerCapture(e.pointerId); dragging = true; px = e.clientX; py = e.clientY; };
+  el.onpointerup = el.onpointercancel = () => { dragging = false; };
+  el.onpointermove = e => {
+    if (!dragging) return;
+    ang -= (e.clientX - px) * 0.01;
+    tilt = Math.min(1.42, Math.max(0.08, tilt + (e.clientY - py) * 0.01));
+    px = e.clientX; py = e.clientY;
+  };
+  el.onwheel = e => {
+    e.preventDefault();
+    dist = Math.min(baseDist * 2.5, Math.max(6, dist + e.deltaY * 0.025));
+  };
+
+  (function loop() {
+    cam.position.set(
+      Math.cos(ang) * Math.cos(tilt) * dist,
+      Math.sin(tilt) * dist + totalHeight / 2,
+      Math.sin(ang) * Math.cos(tilt) * dist,
+    );
+    cam.lookAt(0, totalHeight / 2, 0);
+    renderer.render(scene, cam);
+    frame = requestAnimationFrame(loop);
+  })();
+}
+
+/* ═══════════════ INIT ═══════════════ */
+selectTheme('classic');
+updateSubToolbar();
+resizeEditorCanvas();
+recomputeTopology();
+updateStepper();
+</script>
+</body>
+</html>

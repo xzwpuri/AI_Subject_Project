@@ -1,0 +1,15 @@
+name: FoldCraft
+version: 1.1.0
+main: foldcraft.FoldCraft
+api-version: '1.20'
+depend: [WorldEdit]
+commands:
+  fold:
+    aliases: [foldcraft, fc]
+    usage: /fold [reload|cancel|import <코드>]
+    permission: foldcraft.use
+permissions:
+  foldcraft.use:
+    default: true
+  foldcraft.reload:
+    default: op
